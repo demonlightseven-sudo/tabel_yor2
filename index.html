@@ -800,6 +800,8 @@ body.vmonth.mq .row2 input{min-width:110px}
 .abt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .abt div{border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:0}
 .bdrow2{margin:10px 0 16px;align-items:start}
+.tmd2h,.tmd2r{display:grid;grid-template-columns:26px minmax(0,1fr) 34px 46px 30px;gap:6px;align-items:center;font-size:13px}.tmd2h{font-size:11px;color:var(--muted);padding:0 0 4px;border-bottom:1px solid var(--line)}.tmd2h span:first-child{grid-column:1/3}.tmd2h span,.tmd2r>span:not(.tmd2n){text-align:center}
+.tmd2r{padding:5px 0;border-bottom:1px solid var(--line)}.tmd2r .tmpl{width:24px;height:24px;font-size:12px;border-width:1px}.tmd2n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.tmd2b{display:block;height:4px;background:var(--bg);border-radius:2px;margin-top:3px;overflow:hidden}.tmd2b i{display:block;height:100%;background:var(--work)}
 .bdtm{margin:4px 0 16px}.bdtm>summary{cursor:pointer;list-style:none}.bdtm>summary::-webkit-details-marker{display:none}.bdtm>summary h3{display:inline}.bdtm>summary::before{content:'▸ '}.bdtm[open]>summary::before{content:'▾ '}.bdtm .tkgrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:10px}.bdrow2 .bdobjs{margin:0}
 .bdrow2 .bdr{grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;font-size:14px}.bdrow2 .bdr .bdrn{grid-column:1/4;font-size:13px}.bdrow2 .bdr .bdrn:empty{display:none}.bdrow2 .bdr.bdrh{display:none}.bdrow2 .bdtab{font-size:14px;padding:5px 9px}
 .add .abt .adlo b,.add .abt .adab b,.add .abt .adup b{color:var(--ab-t)}.add .abt .addn b{color:var(--work-t)}
@@ -902,7 +904,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='244';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='245';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5071,6 +5073,16 @@ function tmRender(){
   list.forEach(function(x){ x.k=avgN?Math.round((1+0.2*Math.max(-1,Math.min(1,(x.ppb-avgN)/avgN)))*100)/100:1; x.score=x.pct==null?null:Math.round((x.st&&x.st.pts!=null?x.st.pts*10:x.pct)*x.k); });   // 10 баллов за полностью выполненное задание; совместное — делится между участниками
   list.sort(function(x,y){ return (y.score==null?-1:y.score)-(x.score==null?-1:x.score)||(y.pct==null?-1:y.pct)-(x.pct==null?-1:x.pct)||y.ppl-x.ppl||((x.t?x.t.no:999)-(y.t?y.t.no:999)); });
   var place=0, last=null;
+  if(onBd){   /* узкий дашборд на доске руководителя */
+    var mx=Math.max.apply(null,list.map(function(x){ return x.score||0; }).concat([1]));
+    return '<div class="tmd2"><div class="tmd2h"><span>Бригада</span><span>чел.</span><span>баллы</span><span>КТУ</span></div>'+list.map(function(x,i){
+      if(x.score!=null&&x.score!==last){ place=i+1; last=x.score; }
+      var pl=x.score!=null?place:0, k=ktuItem(kd,x.lead), nm=x.names.map(function(n){ return shortName(whoBase(n)); }).join(', ');
+      return '<div class="tmd2r" title="'+esc(x.names.map(whoBase).join(', ')+(x.pct!=null?' · выполнение '+x.pct+'%':''))+'"><span class="tmpl p'+(pl?Math.min(pl,4):0)+'">'+(pl||'—')+'</span>'+
+        '<span class="tmd2n"><b>'+(x.t?'№ '+x.t.no:'—')+'</b> '+esc(nm)+'<i class="tmd2b"><i style="width:'+(x.score?Math.round(x.score*100/mx):0)+'%"></i></i></span>'+
+        '<span>'+x.ppl+'</span><span><b>'+(x.score!=null?x.score:'—')+'</b></span><span class="'+(k?'xok':'xno')+'">'+(k?'✓':'—')+'</span></div>'; }).join('')+
+      '<p class="note">КТУ — за неделю '+ktuWk(kd)+'. Баллы — за '+MONTHS_N[Number(ym.slice(5,7))-1].toLowerCase()+'.</p></div>';
+  }
   var cards=list.map(function(x,i){
     if(x.score!=null&&x.score!==last){ place=i+1; last=x.score; }
     var pl=x.score!=null?place:0, k=ktuItem(kd,x.lead), vals=(k&&k.data&&k.data.vals)||{}, mem=tmMembers(x.lead,d), can=mem.length>0&&ktuCan(kd,x.lead), dr=ktuDraft[x.lead]||{};
@@ -5689,8 +5701,7 @@ function bdRender(){
   var LV={bad:0,warn:1,ok:2}; fl.sort(function(a,b){ return LV[a.lvl]-LV[b.lvl]||a.i-b.i; }); var cur=fl.filter(function(x){ return x.o===bdObjSel; })[0]||fl[0];
   frames=fl.length?'<div class="bdtabs">'+fl.map(function(x){ return '<button type="button" class="bdtab'+(x===cur?' on':'')+'" data-a="bdobj" data-o="'+esc(x.o)+'"><i class="bdtd bdtd-'+x.lvl+'"></i>'+esc(x.o)+' <small>'+x.nb+' бриг · '+x.np+' чел</small></button>'; }).join('')+'</div>'+cur.html:'';
   h+='<div class="xjrow bdrow2">'+(frames?'<div class="bdobjs">'+frames+'</div>':'<p class="note">На этот день наряд-задания не выданы и численность не подана.</p>')+attDashHtml(d)+'</div>';
-  h+=role()==='nach'?'<details class="bdtm"'+(bdTmOpen?' open':'')+'><summary><h3 class="tbth3">Бригады · рейтинг и КТУ</h3></summary>'+tmRender(d)+'</details>':'';
-  return '<div class="bdgrid"><div class="bdmain">'+h+'</div><aside class="bdside">'+dtBoardHtml(d)+nsubHtml(d,brigs)+'</aside></div>';
+  return '<div class="bdgrid"><div class="bdmain">'+h+'</div><aside class="bdside">'+dtBoardHtml(d)+(role()==='nach'?'<details class="dtbox bdtm"'+(bdTmOpen?' open':'')+'><summary><h3 class="tbth3">Бригады · рейтинг</h3></summary>'+tmRender(d)+'</details>':'')+nsubHtml(d,brigs)+'</aside></div>';
 }
 /* четыре рамки нарядов под бригадой: нажатие — новый наряд с людьми бригады и следующим номером */
 var ND_K4=[['hz','Опасные работы'],['fire','Огневые работы'],['lift','Подъёмные механизмы'],['conc','Бетонные работы']];
