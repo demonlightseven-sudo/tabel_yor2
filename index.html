@@ -406,6 +406,10 @@ body.r-mont #tabbar [data-v=brig],body.r-nach #tabbar [data-v=teams]{display:non
 .ndchipw{display:inline-flex;max-width:100%;align-items:stretch}.ndchipw .ndchip{border-top-right-radius:0;border-bottom-right-radius:0}.ndchipx{min-height:32px;min-width:30px;padding:0 8px;border:1px solid var(--line);border-left:0;border-radius:0 16px 16px 0;color:var(--ab-t,#e66);font-size:16px}.ndchipw .ndchip:only-child{border-radius:16px}
 .ndmemadd{display:flex;gap:6px;width:100%;margin-top:4px}.ndmemadd input{flex:1;min-width:0}.ndmemadd button{min-height:36px;white-space:nowrap}
 .xbrgx{font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.srcl{display:flex;flex-direction:column;gap:6px;margin:6px 0}.srcr{display:grid;gap:6px;align-items:center}.srco{grid-template-columns:96px minmax(0,1fr) auto 40px}.srcwk{grid-template-columns:22px minmax(0,1fr) 84px 40px}
+.srcr input[type=text],.srcr input:not([type]),.srcr select{width:100%;box-sizing:border-box;min-height:40px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:14px;min-width:0}
+.srcon{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}.srcon input{width:18px;height:18px}
+@media (max-width:520px){.srco{grid-template-columns:80px minmax(0,1fr) 40px}.srco .srcon{grid-column:1/3}}
 .absno{flex:none;width:22px;font-weight:700;align-self:center}.sgline input[data-absl]{flex:1;min-width:0;min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:15px}
 .sgg{margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:10px}.sgh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.sgh button{min-height:36px}.sgrow{margin:6px 0}.sgline{display:flex;gap:6px;align-items:stretch}.sgline textarea{flex:1;min-width:0}.sgdel{min-width:40px;padding:0 8px;color:var(--ab-t,#e66)}
 .xacks{padding:6px 10px;font-size:14px}
@@ -904,7 +908,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='245';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='246';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1047,6 +1051,7 @@ function dayRec(d){ return bk().records[d]||{}; }
 var MON=/[?&]mon\b/.test(location.search);
 try{ if('serviceWorker' in navigator&&'PushManager' in window) navigator.serviceWorker.ready.then(function(rg){ return rg.pushManager.getSubscription(); }).then(function(sb){ if(sb) sb.unsubscribe(); }).catch(function(){}); localStorage.removeItem('tabel-push-v1'); localStorage.removeItem('tabel-callseen-v1'); }catch(e){}
 document.addEventListener('input',function(e){ var t=e.target; if(!t||!t.dataset) return;
+  if(t.tagName==='SELECT') return;
   if(!(((t.dataset.tki!=null||t.dataset.tke!=null)&&t.dataset.tkk==='t')||/^ext_t_/.test(t.id||'')||(t.dataset.pfx&&/\|t$/.test(t.dataset.pfx)))) return;
   var v=t.value, up=v.replace(/[a-z]+/g,function(m){ return m.toUpperCase(); }); if(up===v) return;
   var a=t.selectionStart, b=t.selectionEnd; t.value=up; try{ t.setSelectionRange(a,b); }catch(er){} },true);
@@ -1110,7 +1115,7 @@ function canDay(show){ if(dayEditOk()) return true; if(show) toast(dayDenyText()
 function canPeople(show){ var r=role(); if(r==='nach'||r==='tech'||isPro(r)) return true; if(show) toast('Изменять список людей нельзя'); return false; }
 var DAY_A={set:1,hstep:1,hset:1,undo:1,go:1,scan:1,fill:1,fillok:1};
 var PEOPLE_A={padd:1,pbulk:1,pbulkok:1,pdel:1,pdelarch:1,pdelall:1,pdelok:1,pedit:1,psave:1,parch:1,imp:1,'import':1,pwgo:1,pwsheet:1,defh:1};
-var ADMIN_A={prop:1,prok:1,ssave:1,slink:1,lshare:1,lcopy:1,spl:1,splok:1,smonth:1,soff:1,soffok:1};
+var ADMIN_A={srcopen:1,srcsave:1,srcadd:1,srcdel:1,prop:1,prok:1,ssave:1,slink:1,lshare:1,lcopy:1,spl:1,splok:1,smonth:1,soff:1,soffok:1};
 var MONT_A={ktugo:1,dtday:1,extadd:1,brgpk:1,tmday:1,ktusave:1,tkrep:1,tkall:1,xdpick:1,xdshift:1,xdtoday:1,tkack:1,brgsend:1,brgpick:1,brgpickadd:1,tkdone:1,tkdoneedit:1,tkday:1,book:1,view:1,mnav:1,mday:1,msort:1,msortx:1,mfile:1,mfget:1,mfshare:1,mfull:1,mexp:1,mexport:1,close:1,menu:1,snow:1,install:1,doinstall:1,month:1,mshift:1};
 function roleClick(a,el){
   var r=role(); if(!r) return false;
@@ -1552,7 +1557,7 @@ function dtView(fid,name,mime,parts){
   }).catch(function(e){ toast('Не удалось открыть: '+((e&&e.message)||'')); });
 }
 function isXv(){ return ui.view==='brig'||ui.view==='task'||ui.view==='board'||ui.view==='teams'||ui.view==='dtask'||ui.view==='zv'; }
-function pull(){ if(ui.view==='zv'){ zvFetch(false); return; } if(ui.view==='month') pullMonth(); else if(isXv()) bdFetch(ui.view==='task'?(tkDate||tkDef()):ui.view==='board'?(bdDate||today()):ui.view==='dtask'?(dtDate||today()):ui.view==='teams'?(tmDate||today()):today(),true); else pullDay(); }
+function pull(){ srcLoad(false); if(ui.view==='zv'){ zvFetch(false); return; } if(ui.view==='month') pullMonth(); else if(isXv()) bdFetch(ui.view==='task'?(tkDate||tkDef()):ui.view==='board'?(bdDate||today()):ui.view==='dtask'?(dtDate||today()):ui.view==='teams'?(tmDate||today()):today(),true); else pullDay(); }
 function pullDay(){
   if(!syncOn()||pulling||navigator.onLine===false) return;
   var b=root.cur, d=ui.date; pulling=true;
@@ -2290,7 +2295,7 @@ function openSheet(title,html,back){
   $('sheet').innerHTML='<div class="sh"><h2>'+title+'</h2><button data-a="close" aria-label="Закрыть">✕</button></div>'+html;
   $('sheetWrap').hidden=false; $('sheet').scrollTop=0;
 }
-function closeSheet(){ $('sheetWrap').hidden=true; $('sheet').innerHTML=''; mcEd=null; }
+function closeSheet(){ $('sheetWrap').hidden=true; $('sheet').innerHTML=''; mcEd=null; srcD=null; }
 var deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferredPrompt=e; });
 
@@ -2299,6 +2304,7 @@ function sheetMenu(){
   openSheet('Меню','<div class="list2">'+
     '<button data-a="logout">'+esc(auth?(auth.rname||roleById(auth.role).name):'Вход')+(sync.who?' · '+esc(sync.who):'')+'<small>'+(auth&&auth.locked?'Выйти / сменить ФИО (нужен пароль)':'Выйти / сменить уровень доступа')+'</small></button>'+
     (isAdmin()?'<button data-a="auditlog">Журнал изменений<small>Кто, когда и что изменил: отметки, люди, наряды, задания</small></button>'+
+      (role()==='nach'?'<button data-a="srcopen">Исходные данные<small>Объекты в работе и виды работ для наряд-заданий</small></button>':'')+
       (role()==='nach'?'<button data-a="teamsmenu">Бригады<small>Бригадиры и закреплённый состав бригад</small></button>':'')+
       '<button data-a="users">Пользователи<small>ФИО, должность, пароль; кто и когда заходил</small></button>'+
       '<button data-a="srvbk">Резервные копии базы<small>Сервер сохраняет копию каждый день, хранит 30 дней</small></button>':'')+
@@ -2734,7 +2740,7 @@ function memoTaskObjs(d){
   ord.sort(function(a,b){ var ia=ND_OBJS.indexOf(a), ib=ND_OBJS.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib)||(a<b?-1:1); });
   return ord.filter(function(o){ return by[o].length; }).map(function(o){ return {code:o,works:by[o].join('\n')}; });
 }
-function memoObjName(all,code){ var k=code.toLowerCase(), n='';
+function memoObjName(all,code){ var k=code.toLowerCase(), n=srcName(code);
   [root.cur,root.cur==='rf'?'are':'rf'].forEach(function(b){ var c=all[b]||{}; (Array.isArray(c.objs)?c.objs:[]).forEach(function(o){ if(!n&&o&&String(o.obj||'').toLowerCase().indexOf(k)>=0) n=String(o.obj); }); (c.names||[]).forEach(function(x){ if(!n&&String(x).toLowerCase().indexOf(k)>=0) n=String(x); }); });
   return n||code; }
 function memoAutoFill(force){
@@ -3241,6 +3247,47 @@ function ndFix(k,f,v){
 function ndSel(st,k,f,label,opts){ var v=ndV(st,k,f); return '<div class="fld"><label for="nd_'+f+'">'+label+'</label><select id="nd_'+f+'" data-nd="'+f+'">'+opts.map(function(o){ return '<option'+(o===v?' selected':'')+'>'+esc(o)+'</option>'; }).join('')+'</select></div>'; }
 function ndFixed(label,v){ return '<div class="fld"><label>'+label+'</label><input type="text" value="'+esc(v)+'" disabled></div>'; }
 var ND_OBJS=['91UYE','91UYF','92UYF','11UZU','12UYF','13UYE'];
+/* ---- исходные данные (панель начальника участка): объекты и виды работ, хранятся на сервере ---- */
+var ND_OBJS_DEF=ND_OBJS.slice(), SRC_KEY='tabel-src-v1', srcAt=0, srcBusy=false, srcD=null, srcWO='*';
+var SRC=(function(){ try{ var o=JSON.parse(localStorage.getItem(SRC_KEY)||'null'); return o&&typeof o==='object'?o:{}; }catch(e){ return {}; } })();
+function srcObjs(){ return Array.isArray(SRC.objs)&&SRC.objs.length?SRC.objs:ND_OBJS_DEF.map(function(c){ return {code:c,name:'',on:1}; }); }
+function srcApply(){ var L=srcObjs().filter(function(o){ return o&&o.code&&o.on!==0; }).map(function(o){ return String(o.code); }); if(!L.length) L=ND_OBJS_DEF.slice(); ND_OBJS.length=0; L.forEach(function(c){ ND_OBJS.push(c); }); }
+srcApply();
+function srcName(code){ var o=srcObjs().filter(function(x){ return x.code===code; })[0]; return o&&o.name?String(o.name):''; }
+function srcWorks(code){ var w=SRC.works||{}; return (w[code]||[]).concat(w['*']||[]).filter(function(x){ return x&&x.t; }); }
+function srcLoad(force){ if(!syncOn()||srcBusy) return; if(!force&&Date.now()-srcAt<120000) return; srcAt=Date.now(); srcBusy=true;
+  call({action:'srcget'}).then(function(j){ srcBusy=false; var s=(j&&j.src)||{}; if(JSON.stringify(s)===JSON.stringify(SRC)) return; SRC=s; try{ localStorage.setItem(SRC_KEY,JSON.stringify(SRC)); }catch(e){} srcApply();
+    if(srcD) return; if(typeof isXv==='function'&&isXv()) renderX(); else if(ui.view==='nd') renderNd(); }).catch(function(){ srcBusy=false; }); }
+function srcOpen(){ srcD=JSON.parse(JSON.stringify({objs:srcObjs(),works:SRC.works||{}})); srcWO='*'; srcRender(); srcLoad(true); }
+function srcRender(){ if(!srcD) return;
+  var ob=srcD.objs, wl=(srcD.works[srcWO]=srcD.works[srcWO]||[]), UN=typeof TK_UNITS!=='undefined'?TK_UNITS:['','м³','т','м²','м','п.м.','шт','компл.'];
+  openSheet('Исходные данные',
+    '<div class="srcw"><p class="note">Панель начальника участка. Изменения видят все пользователи после «Сохранить».</p>'+
+    '<h3 class="dh3">Объекты</h3><div class="srcl">'+ob.map(function(o,i){ return '<div class="srcr srco"><input data-src="o|'+i+'|code" value="'+esc(o.code||'')+'" maxlength="16" placeholder="Код, напр. 91UYE" aria-label="Код объекта">'+
+      '<input data-src="o|'+i+'|name" value="'+esc(o.name||'')+'" maxlength="200" placeholder="Полное название (для служебных записок)" aria-label="Название объекта">'+
+      '<label class="srcon" title="Работы ведутся"><input type="checkbox" data-src="o|'+i+'|on"'+(o.on!==0?' checked':'')+'> в работе</label>'+
+      '<button class="sgdel" data-a="srcdel" data-g="o" data-i="'+i+'" aria-label="Убрать объект">✕</button></div>'; }).join('')+'</div>'+
+    '<button class="tkiadd" data-a="srcadd" data-g="o">+ Добавить объект</button>'+
+    '<h3 class="dh3">Виды работ для наряд-заданий</h3><div class="fld"><label for="src_wo">Объект</label><select id="src_wo"><option value="*"'+(srcWO==='*'?' selected':'')+'>Для всех объектов</option>'+
+      ob.filter(function(o){ return o.code; }).map(function(o){ return '<option value="'+esc(o.code)+'"'+(srcWO===o.code?' selected':'')+'>'+esc(o.code)+' ('+(srcD.works[o.code]||[]).length+')</option>'; }).join('')+'</select></div>'+
+    '<div class="srcl">'+(wl.length?wl.map(function(w,i){ return '<div class="srcr srcwk"><b>'+(i+1)+'.</b><input data-src="w|'+i+'|t" value="'+esc(w.t||'')+'" maxlength="200" placeholder="Вид работ, напр. Бетонирование плиты" aria-label="Вид работ">'+
+      '<select data-src="w|'+i+'|u" aria-label="Единица">'+UN.map(function(u){ return '<option value="'+u+'"'+(u===(w.u||'')?' selected':'')+'>'+(u||'—')+'</option>'; }).join('')+'</select>'+
+      '<button class="sgdel" data-a="srcdel" data-g="w" data-i="'+i+'" aria-label="Убрать">✕</button></div>'; }).join(''):'<p class="note">Пока пусто — прорабы вписывают работы вручную.</p>')+'</div>'+
+    '<button class="tkiadd" data-a="srcadd" data-g="w">+ Добавить вид работ</button>'+
+    '<p class="note">Если для объекта задан список видов работ, прораб в наряд-задании выбирает работу из списка, единица подставляется сама. Виды «для всех объектов» добавляются к каждому объекту.</p>'+
+    '<div class="acts"><button class="primary" data-a="srcsave">Сохранить</button><button data-a="close">Закрыть</button></div></div>');
+}
+function srcSave(){ if(!srcD) return; if(!syncOn()){ toast('Нет связи с сервером'); return; }
+  var seen={}, objs=srcD.objs.map(function(o){ return {code:String(o.code||'').trim().toUpperCase(),name:String(o.name||'').trim(),on:o.on===0?0:1}; }).filter(function(o){ if(!o.code||seen[o.code]) return false; seen[o.code]=1; return true; });
+  if(!objs.some(function(o){ return o.on; })){ toast('Нужен хотя бы один объект «в работе»'); return; }
+  var works={}; Object.keys(srcD.works).forEach(function(k){ var L=(srcD.works[k]||[]).map(function(w){ return {t:String(w.t||'').trim(),u:String(w.u||'')}; }).filter(function(w){ return w.t; }); if(L.length&&(k==='*'||seen[k])) works[k]=L; });
+  var data={objs:objs,works:works};
+  call({action:'srcset',src:data}).then(function(j){ SRC=(j&&j.src)||data; try{ localStorage.setItem(SRC_KEY,JSON.stringify(SRC)); }catch(e){} srcApply(); srcD=null; closeSheet(); toast('Исходные данные сохранены'); render(); })
+    .catch(function(e){ toast('Не сохранено: '+((e&&e.message)||'')); });
+}
+document.addEventListener('input',function(e){ var t=e.target; if(!srcD||!t||!t.dataset||!t.dataset.src) return; var q=t.dataset.src.split('|'), L=q[0]==='o'?srcD.objs:(srcD.works[srcWO]=srcD.works[srcWO]||[]), it=L[Number(q[1])]; if(!it) return;
+  if(q[2]==='on') it.on=t.checked?1:0; else it[q[2]]=q[2]==='code'?t.value.toUpperCase():t.value; },true);
+document.addEventListener('change',function(e){ var t=e.target; if(!srcD||!t) return; if(t.id==='src_wo'){ srcWO=t.value; srcRender(); return; } if(t.dataset&&t.dataset.src&&/\|(on|u)$/.test(t.dataset.src)){ var q=t.dataset.src.split('|'), L=q[0]==='o'?srcD.objs:srcD.works[srcWO], it=L&&L[Number(q[1])]; if(it){ if(q[2]==='on') it.on=t.checked?1:0; else it.u=t.value; } } },true);
 var TK_OBJ_SUBS={'11UZU':['Уч. 1.2 ч.1','Уч. 1.1 ч.1','Уч. 1.1 ч.2','Уч. 1.1 ч.3','Уч. 1.4']};   // объекты: у каждого свой ППР и свои «последние» значения
 function ndGuessObj(code){ code=String(code||'').toUpperCase(); for(var i=0;i<ND_OBJS.length;i++) if(code.indexOf(ND_OBJS[i])>=0) return ND_OBJS[i]; return ''; }
 function ndObjOf(e){ return e&&ND_OBJS.indexOf(e.obj)>=0?e.obj:ndGuessObj(e&&e.code); }
@@ -4023,6 +4070,10 @@ document.addEventListener('click',function(e){
     case 'srvbk': sheetSrvBk(); break;
     case 'users': sheetUsers(); break;
     case 'teamsmenu': sheetTeams(); break;
+    case 'srcopen': srcOpen(); break;
+    case 'srcsave': srcSave(); break;
+    case 'srcadd': if(srcD){ if(el.dataset.g==='o') srcD.objs.push({code:'',name:'',on:1}); else (srcD.works[srcWO]=srcD.works[srcWO]||[]).push({t:'',u:''}); srcRender(); var ins=document.querySelectorAll(el.dataset.g==='o'?'.srco input[data-src$="|code"]':'.srcwk input'); if(ins.length) ins[ins.length-1].focus(); } break;
+    case 'srcdel': if(srcD){ var sl=el.dataset.g==='o'?srcD.objs:srcD.works[srcWO]; if(sl) sl.splice(Number(el.dataset.i),1); srcRender(); } break;
     case 'ktugo': tmDate=ktuDay(today()); (tmTeams||[]).forEach(function(t){ if(teamLeads(t).some(function(n){ return fioKey(n)===fioKey(whoBase(sync.who)); })) bdMemOpen['tm|'+fioKey(t.lead)]=true; }); setView('teams'); if(ui.view==='teams') renderX(); break;
     case 'tmedit': teamForm(el.dataset.id||''); break;
     case 'tmback': renderTeamsList(); break;
@@ -4862,18 +4913,21 @@ function tkStatsBody(d){
 }
 /* ---- наряд-задание: несколько задач с объёмами; память видов работ ---- */
 var tkBrigDraft='', tkObjDraft='';
-document.addEventListener('change',function(e){ var t=e.target; if(!t) return; if(t.id==='tk_brig') tkBrigDraft=t.value; else if(t.id==='tk_obj') tkObjDraft=t.value; },true);
+document.addEventListener('change',function(e){ var t=e.target; if(!t) return; if(t.id==='tk_brig') tkBrigDraft=t.value; else if(t.id==='tk_obj'){ var was=srcWorks(String(tkObjDraft||'').split('|')[0]).length; tkObjDraft=t.value; if(was||srcWorks(t.value.split('|')[0]).length) setTimeout(renderX,0); }
+  else if(t.dataset&&t.dataset.tkcat!=null){ var i=Number(t.dataset.tki), w=srcWorks(t.dataset.tkcat).filter(function(x){ return x.t===t.value; })[0]; if(tkItems[i]){ tkItems[i].t=t.value; if(w){ tkItems[i].u=w.u||''; var us=document.querySelector('select[data-tki="'+i+'"][data-tkk="u"]'); if(us) us.value=w.u||''; var vv=document.querySelector('input[data-tki="'+i+'"][data-tkk="v"]'); if(vv&&!vv.value) vv.focus(); } } } },true);
 var TK_UNITS=['','м³','т','м²','м','п.м.','шт','компл.'], tkItems=[{t:'',v:'',u:''}], tkNoteDraft='', tkFacts={};
 var TKW_DEF=['Армирование, т','Бетонирование, м³','Установка опалубки, м²','Распалубка, м²','Разработка грунта, м³','Обратная засыпка, м³','Монтаж металлоконструкций, т','Кладка, м³','Уборка территории'];
 function tkwList(){ return ndMemSrv&&Array.isArray(ndMemSrv.tkw)?ndMemSrv.tkw.slice():TKW_DEF.slice(); }
 function tkwParse(s){ s=String(s||'').trim(); var m=/^(.*?),\s*(м³|т|м²|м|п\.м\.|шт|компл\.)$/.exec(s); return m?{t:m[1].trim(),u:m[2]}:{t:s,u:''}; }
 function tkNum(v){ var n=parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.')); return isFinite(n)?n:null; }
 function tkFmt(n){ return n==null?'':String(Math.round(n*1000)/1000).replace('.',','); }
-function tkItemsForm(){
-  var can=ndMemCan(), mem=tkwList();
+function tkItemsForm(obj){
+  var can=ndMemCan(), mem=tkwList(), oc=String(obj||'').split('|')[0], cat=srcWorks(oc);
   return '<label>Задачи</label>'+
     '<div class="tkir tkih"><span>№</span><span>Что сделать</span><span>Объём</span><span>Ед.</span><span></span></div>'+
-    tkItems.map(function(x,i){ return '<div class="tkir"><b>'+(i+1)+'.</b><input data-tki="'+i+'" data-tkk="t" maxlength="200" value="'+esc(x.t)+'" placeholder="Например, бетонирование плиты" aria-label="Задача '+(i+1)+'">'+
+    tkItems.map(function(x,i){ var inCat=cat.some(function(w){ return w.t===x.t; });
+      return '<div class="tkir"><b>'+(i+1)+'.</b>'+(cat.length?'<select data-tki="'+i+'" data-tkk="t" data-tkcat="'+esc(oc)+'" aria-label="Вид работ '+(i+1)+'"><option value="">— выберите вид работ —</option>'+cat.map(function(w){ return '<option value="'+esc(w.t)+'"'+(w.t===x.t?' selected':'')+'>'+esc(w.t)+(w.u?', '+esc(w.u):'')+'</option>'; }).join('')+(x.t&&!inCat?'<option value="'+esc(x.t)+'" selected>'+esc(x.t)+'</option>':'')+'</select>'
+        :'<input data-tki="'+i+'" data-tkk="t" maxlength="200" value="'+esc(x.t)+'" placeholder="Например, бетонирование плиты" aria-label="Задача '+(i+1)+'">')+
       '<input data-tki="'+i+'" data-tkk="v" maxlength="12" inputmode="decimal" value="'+esc(x.v)+'" placeholder="—" aria-label="Объём">'+
       '<select data-tki="'+i+'" data-tkk="u" aria-label="Единица">'+TK_UNITS.map(function(u){ return '<option value="'+u+'"'+(u===x.u?' selected':'')+'>'+(u||'—')+'</option>'; }).join('')+'</select>'+
       '<button type="button" class="tkidel" data-a="tkidel" data-i="'+i+'" aria-label="Убрать строку">✕</button></div>'; }).join('')+
@@ -5212,7 +5266,7 @@ function tkRender(){
 function tkFormHtml(d,tasks,obj){
   return '<div class="tbtf"><label for="tk_brig">Бригадир</label><select id="tk_brig"><option value="">— выберите бригадира —</option>'+BRIG_NAMES.map(function(n){ var has=tasks.some(function(x){ return fioKey(x.data.brig)===fioKey(n); }); return '<option value="'+esc(n)+'"'+(n===tkBrigDraft?' selected':'')+'>'+esc(n)+(has?' ✓':'')+'</option>'; }).join('')+'</select>'+
     '<label for="tk_obj">Объект</label>'+tkObjSelect('tk_obj',obj)+
-    tkItemsForm()+
+    tkItemsForm(obj)+
     '<button class="tbtdl" data-a="tksend">Выдать наряд-задание</button><p class="note" id="tk_msg"></p></div>';
 }
 /* ---------- компьютер: список бригад слева + рабочая область выбранной бригады (вариант 4) ---------- */
