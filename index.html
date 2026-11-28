@@ -376,7 +376,7 @@ body.vx .row2,body.vx .books,body.vx #dateBtn,body.vx #stats,body.vx #tabs,body.
 body.vx #menuBtn{margin-left:auto}
 body.r-mont:not(.r-perev) .books{display:none}
 #tabbar [data-v=brig],#tabbar [data-v=board]{display:none}
-body.r-mont #tabbar [data-v=brig],body.r-nach #tabbar [data-v=board],body.r-tech #tabbar [data-v=board]{display:block}
+body.r-mont #tabbar [data-v=brig],body.r-nach #tabbar [data-v=teams]{display:none!important}body.r-nach #tabbar [data-v=board],body.r-tech #tabbar [data-v=board]{display:block}
 #tabbar button{white-space:normal;line-height:1.1;font-size:clamp(11px,3.1vw,15px)}
 #xv{max-width:760px;margin:0 auto;padding:0 0 90px}
 .xnav{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.xnav b{flex:1;text-align:center}.xnav button{flex:0 0 48px}
@@ -799,7 +799,8 @@ body.vmonth.mq .row2 input{min-width:110px}
 .abd h4{margin:0 0 8px;font-size:15px}
 .abt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .abt div{border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:0}
-.bdrow2{margin:10px 0 16px;align-items:start}.bdrow2 .bdobjs{margin:0}
+.bdrow2{margin:10px 0 16px;align-items:start}
+.bdtm{margin:4px 0 16px}.bdtm>summary{cursor:pointer;list-style:none}.bdtm>summary::-webkit-details-marker{display:none}.bdtm>summary h3{display:inline}.bdtm>summary::before{content:'▸ '}.bdtm[open]>summary::before{content:'▾ '}.bdtm .tkgrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))!important;gap:10px}.bdrow2 .bdobjs{margin:0}
 .bdrow2 .bdr{grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;font-size:14px}.bdrow2 .bdr .bdrn{grid-column:1/4;font-size:13px}.bdrow2 .bdr .bdrn:empty{display:none}.bdrow2 .bdr.bdrh{display:none}.bdrow2 .bdtab{font-size:14px;padding:5px 9px}
 .add .abt .adlo b,.add .abt .adab b,.add .abt .adup b{color:var(--ab-t)}.add .abt .addn b{color:var(--work-t)}
 .adch{width:100%;height:auto;display:block;margin:2px 0 4px}
@@ -901,7 +902,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='243';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='244';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1123,7 +1124,7 @@ function roleClick(a,el){
 function applyRole(){
   var r=role(), c=document.body.classList;
   if(r){
-    var okv=r==='rukp'?{month:1,board:1,stroy:1}:r==='mont'?{brig:1,month:1,task:1,teams:1}:r==='brigu'?{day:1,month:1,nd:1,teams:1,task:1,dtask:1,zv:1}:{day:1,month:1,docs:1,nd:1,teams:1,zv:(r==='nach'||r==='tech'||r==='prorab'||r==='techu')?1:0,task:(r==='prorab'||r==='nach'||r==='tech')?1:0,board:(r==='nach'||r==='tech')?1:0,dtask:(r==='prorab'||r==='tech')?1:0};
+    var okv=r==='rukp'?{month:1,board:1,stroy:1}:r==='mont'?{brig:1,month:1,task:1,teams:1}:r==='brigu'?{day:1,month:1,nd:1,teams:1,task:1,dtask:1,zv:1}:{day:1,month:1,docs:1,nd:1,teams:r==='nach'?0:1,zv:(r==='nach'||r==='tech'||r==='prorab'||r==='techu')?1:0,task:(r==='prorab'||r==='nach'||r==='tech')?1:0,board:(r==='nach'||r==='tech')?1:0,dtask:(r==='prorab'||r==='tech')?1:0};
     if(!okv[ui.view]){ ui.view=r==='mont'?'brig':r==='rukp'?'month':'day'; ui.month=ui.date.slice(0,7); }
     if(r==='mont'&&root.cur!=='rf'&&!isPerev()){ root.cur='rf'; }
   }
@@ -4840,7 +4841,7 @@ function tkStatsHtml(d){
 function tkStatsBody(d){
   var ym=d.slice(0,7), c=tkSt[ym];
   if((!c||Date.now()-c.at>60000)&&!tkStBusy[ym]&&syncOn()){ tkStBusy[ym]=1;
-    call({action:'tkstats',ym:ym}).then(function(j){ tkStBusy[ym]=0; var was=JSON.stringify(tkSt[ym]&&tkSt[ym].rows); tkSt[ym]={at:Date.now(),rows:j.rows||[]}; if(was!==JSON.stringify(tkSt[ym].rows)&&(ui.view==='task'||ui.view==='teams')) renderX(); })
+    call({action:'tkstats',ym:ym}).then(function(j){ tkStBusy[ym]=0; var was=JSON.stringify(tkSt[ym]&&tkSt[ym].rows); tkSt[ym]={at:Date.now(),rows:j.rows||[]}; if(was!==JSON.stringify(tkSt[ym].rows)&&(ui.view==='task'||ui.view==='teams'||ui.view==='board')) renderX(); })
       .catch(function(){ tkStBusy[ym]=0; tkSt[ym]={at:Date.now(),rows:(c&&c.rows)||[],err:1}; }); }
   var a=ym.split('-'), head='<div class="tksth">Выполнение наряд-заданий · '+MON_N[Number(a[1])-1]+' '+a[0]+'</div>';
   if(!c) return '<div class="tkst">'+head+'<p class="note">'+(syncOn()?'Загружаю…':'Нужна связь с сервером.')+'</p></div>';
@@ -5038,7 +5039,7 @@ var tmTeams=null, tmTeamsAt=0, tmTeamsBusy=false;
 function teamsLoad(force){
   if(!syncOn()||tmTeamsBusy||(!force&&tmTeams&&Date.now()-tmTeamsAt<60000)) return;
   tmTeamsBusy=true;
-  call({action:'teamsget'}).then(function(j){ tmTeamsBusy=false; var was=JSON.stringify(tmTeams); tmTeams=(j.teams&&j.teams.list)||[]; tmTeamsAt=Date.now(); if(was!==JSON.stringify(tmTeams)){ if(ui.view==='teams') renderX(); if($('tmlst')) renderTeamsList(); } })
+  call({action:'teamsget'}).then(function(j){ tmTeamsBusy=false; var was=JSON.stringify(tmTeams); tmTeams=(j.teams&&j.teams.list)||[]; tmTeamsAt=Date.now(); if(was!==JSON.stringify(tmTeams)){ if(ui.view==='teams'||ui.view==='board') renderX(); if($('tmlst')) renderTeamsList(); } })
     .catch(function(){ tmTeamsBusy=false; });
 }
 document.addEventListener('toggle',function(e){ var t=e.target; if(t&&t.classList&&t.classList.contains('tmd')) bdMemOpen[t.dataset.bid]=t.open; },true);
@@ -5057,7 +5058,7 @@ function tmMembers(lead,d){
 function teamLnum(t){ if(t.lnum) return t.lnum; var p=personByFio(t.lead); return p&&p.num?p.num:''; }
 function personByFio(fio){ var k=fioKey(fio), out=null; ['rf','are'].forEach(function(b){ if(out) return; root.books[b].people.forEach(function(p){ if(!out&&!p.archived&&fioKey(p.name)===k) out=p; }); }); return out; }
 function tmRender(){
-  var d=tmDate||today(), kd=ktuWeek(d); bdFetch(d,false); if(kd!==d) bdFetch(kd,false); teamsLoad(false); var hn=$('hnav'); if(hn) hn.innerHTML=navDate('tmday',d);
+  var onBd=typeof arguments[0]==='string', d=onBd?arguments[0]:(tmDate||today()), kd=ktuWeek(d); bdFetch(d,false); if(kd!==d) bdFetch(kd,false); teamsLoad(false); var hn=onBd?null:$('hnav'); if(hn) hn.innerHTML=navDate('tmday',d);
   var ym=d.slice(0,7), rows=tmStats(ym), a=ym.split('-'), by={};
   (rows||[]).forEach(function(x){ by[fioKey(x.brig)]=x; });
   var brigs=bdItems(d).filter(function(x){ return x.kind==='brig'; }), leads=[], seen={};
@@ -5088,7 +5089,7 @@ function tmRender(){
       (k?'<small class="note tmks">КТУ за неделю '+ktuWk(kd)+' проставлен: '+esc(whoBase(k.data.fio||k.who))+' · '+fmtDT(k.t)+'</small>':(can||!mem.length?'':'<small class="note tmks">КТУ за неделю '+ktuWk(kd)+' не проставлен</small>'))+
       (can?'<button class="tbtdl tmsave" data-a="ktusave" data-l="'+esc(x.lead)+'" data-d="'+esc(kd)+'" data-o="'+esc(x.b?x.b.obj||'':'')+'">Сохранить КТУ</button>':'')+'</details></div>';
   }).join('');
-  return '<h2 class="dh2">Бригады</h2><p class="note">КТУ бригадир проставляет каждую субботу за прошедшую неделю (успеть можно до понедельника). Показан КТУ за неделю '+ktuWk(kd)+(kd>today()?' — его поставят в субботу '+ktuDm(kd):'')+'.</p>'+
+  return (onBd?'':'<h2 class="dh2">Бригады</h2>')+'<p class="note">КТУ бригадир проставляет каждую субботу за прошедшую неделю (успеть можно до понедельника). Показан КТУ за неделю '+ktuWk(kd)+(kd>today()?' — его поставят в субботу '+ktuDm(kd):'')+'.</p>'+
     (rows==null||tmTeams==null?'<p class="note">Загружаю…</p>':'')+'<div class="tkgrid" style="--tmh:'+Math.max(62,list.reduce(function(m,x){ return Math.max(m,x.nl>1?24+x.nl*21:0); },0))+'px">'+cards+'</div>';
 }
 function ktuSave(el){
@@ -5485,7 +5486,8 @@ function tkSend(){
  var b=$('tk_brig'); if(b) b.value=''; bdFetch(d,true); })
     .catch(function(e){ msg.textContent='Не отправлено: '+((e&&e.message)||'ошибка'); });
 }
-var bdMemOpen={};
+var bdMemOpen={}, bdTmOpen=true;   /* рамка «Бригады» на доске: свёрнута / развёрнута */
+document.addEventListener('toggle',function(e){ var t=e.target; if(t&&t.classList&&t.classList.contains('bdtm')) bdTmOpen=t.open; },true);
 var bdObjSel=(function(){ try{ return localStorage.getItem('tabel-bdobj')||''; }catch(e){ return ''; } })();
 /* вкладки объектов: наряды выбранного объекта — список в одну колонку */
 function bdRowsHtml(to){
@@ -5687,6 +5689,7 @@ function bdRender(){
   var LV={bad:0,warn:1,ok:2}; fl.sort(function(a,b){ return LV[a.lvl]-LV[b.lvl]||a.i-b.i; }); var cur=fl.filter(function(x){ return x.o===bdObjSel; })[0]||fl[0];
   frames=fl.length?'<div class="bdtabs">'+fl.map(function(x){ return '<button type="button" class="bdtab'+(x===cur?' on':'')+'" data-a="bdobj" data-o="'+esc(x.o)+'"><i class="bdtd bdtd-'+x.lvl+'"></i>'+esc(x.o)+' <small>'+x.nb+' бриг · '+x.np+' чел</small></button>'; }).join('')+'</div>'+cur.html:'';
   h+='<div class="xjrow bdrow2">'+(frames?'<div class="bdobjs">'+frames+'</div>':'<p class="note">На этот день наряд-задания не выданы и численность не подана.</p>')+attDashHtml(d)+'</div>';
+  h+=role()==='nach'?'<details class="bdtm"'+(bdTmOpen?' open':'')+'><summary><h3 class="tbth3">Бригады · рейтинг и КТУ</h3></summary>'+tmRender(d)+'</details>':'';
   return '<div class="bdgrid"><div class="bdmain">'+h+'</div><aside class="bdside">'+dtBoardHtml(d)+nsubHtml(d,brigs)+'</aside></div>';
 }
 /* четыре рамки нарядов под бригадой: нажатие — новый наряд с людьми бригады и следующим номером */
