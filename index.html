@@ -908,7 +908,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='246';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='247';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -3030,19 +3030,20 @@ function xcCompare(rows,fname){
   var m=ui.month, a=m.split('-').map(Number), nd=new Date(a[0],a[1],0).getDate(), t=today(), last=m===t.slice(0,7)?Number(t.slice(8)):(m<t.slice(0,7)?nd:0);
   var B=bk(), recs=B.records||{}, byNum={};
   B.people.forEach(function(p){ if(p.num) (byNum[normNum(p.num)]=byNum[normNum(p.num)]||[]).push(p); });
-  var res={file:fname,month:m,book:root.cur,last:last,rows:[],cmp:0,eq:0,diffs:[],onlyF:[],onlyA:[]}, seen={};
+  var res={file:fname,month:m,book:root.cur,last:last,rows:[],cmp:0,eq:0,diffs:[],onlyF:[],onlyA:[],fired:[]}, seen={};
   for(var r2=hr+2;r2<rows.length;r2++){ var rw2=rows[r2]; if(!rw2) continue; var code=String(rw2[cCode]||'').trim(); if(!/^\d+$/.test(code)) continue;
     var ps=byNum[normNum(code)]||[], p=ps[0]||null; if(ps.length>1){ var fn=String(rw2[cName]||'').toLowerCase(); p=ps.filter(function(x){ return tbtLat(x.name).toLowerCase().split(' ')[0]===fn.split(' ')[0]; })[0]||ps[0]; }
     var row={code:code,ser:cSer>=0?rw2[cSer]:'',fname:cName>=0?rw2[cName]:'',p:p,vals:{},bad:{}};
     Object.keys(days).forEach(function(c3){ row.vals[days[c3]]=rw2[c3]==null?'':rw2[c3]; });
     res.rows.push(row);
     if(!p){ res.onlyF.push(row); continue; } seen[p.id]=1;
+    if(firedOn(p,t)){ row.fired=1; res.fired.push(row); continue; }   /* уже уволен — не сверяем */
     for(var d=1;d<=Math.min(last,nd);d++){ var ds=m+'-'+pad(d), rec=(recs[ds]||{})[p.id], fv=xcNorm(row.vals[d]), av;
       if(rec) av=rec.s==='work'?xcNorm(rec.h):(XC_ST[rec.s]||String(rec.s).toUpperCase()); else av=firedOn(p,ds)?'':(planOff(p,ds)===true?'DO':'');
       if(fv===''&&av==='') continue; res.cmp++;
       if(fv===av){ res.eq++; continue; }
       row.bad[d]=av||'—'; res.diffs.push({row:row,d:d,f:fv||'—',a:av||'—'}); } }
-  B.people.forEach(function(p){ if(seen[p.id]||!p.num||firedGone(p,m+'-01')) return; for(var d=1;d<=Math.min(last,nd);d++){ var x=(recs[m+'-'+pad(d)]||{})[p.id]; if(x&&x.s==='work'){ res.onlyA.push(p); return; } } });
+  B.people.forEach(function(p){ if(seen[p.id]||!p.num||firedGone(p,m+'-01')||firedOn(p,t)) return; for(var d=1;d<=Math.min(last,nd);d++){ var x=(recs[m+'-'+pad(d)]||{})[p.id]; if(x&&x.s==='work'){ res.onlyA.push(p); return; } } });
   return res;
 }
 function xcShow(){
@@ -3052,6 +3053,7 @@ function xcShow(){
   openSheet('Сверка с файлом',
     '<p class="note">'+esc(R.file)+' · табель '+BOOKS[R.book]+' · '+MON_N[Number(a[1])-1]+' '+a[0]+(R.last?' · дни 1–'+R.last:' · будущий месяц — сравнивать нечего')+'</p>'+
     '<div class="xcsum"><span><b>'+R.cmp+'</b>сравнено отметок</span><span class="ok"><b>'+R.eq+'</b>совпадают</span><span class="bad"><b>'+R.diffs.length+'</b>расхождений</span><span><b>'+ks.length+'</b>человек с расхождениями</span></div>'+
+    (R.fired&&R.fired.length?'<p class="note">Не сверялись — уже уволены ('+R.fired.length+'): '+R.fired.map(function(x){ return esc(x.code)+' '+esc(x.p.name)+' (с '+firedDmy(x.p)+')'; }).join('; ')+'</p>':'')+
     (R.onlyF.length?'<p class="xcw"><b>Есть в файле, нет в табеле приложения ('+R.onlyF.length+'):</b> '+R.onlyF.map(function(x){ return esc(x.code)+' '+esc(x.fname); }).join('; ')+'</p>':'')+
     (R.onlyA.length?'<p class="xcw"><b>Работали по приложению, нет в файле ('+R.onlyA.length+'):</b> '+R.onlyA.map(function(p){ return esc(p.num)+' '+esc(p.name); }).join('; ')+'</p>':'')+
     '<div class="acts"><button class="primary" data-a="xcmpout"'+(R.rows.length?'':' disabled')+'>Отметить разницу и выгрузить</button><button data-a="close">Закрыть</button></div>'+
@@ -3072,7 +3074,7 @@ function xcExport(){
   var R=xcRes; if(!R) return; var a=R.month.split('-'), nd=new Date(Number(a[0]),Number(a[1]),0).getDate();
   var h1=['№','Name (файл)','Code','ФИО в приложении']; for(var d=1;d<=nd;d++) h1.push(d); h1.push('Расхождений');
   var rows1=[h1.map(function(v){ return {v:v,s:2}; })];
-  R.rows.forEach(function(r){ var line=[r.ser===''?'':(isFinite(Number(r.ser))?Number(r.ser):r.ser),r.fname,r.code,r.p?r.p.name:'нет в табеле приложения'], n=0;
+  R.rows.forEach(function(r){ var line=[r.ser===''?'':(isFinite(Number(r.ser))?Number(r.ser):r.ser),r.fname,r.code,r.p?r.p.name+(r.fired?' — уволен с '+firedDmy(r.p)+', не сверялся':''):'нет в табеле приложения'], n=0;
     for(var d=1;d<=nd;d++){ var v=r.vals[d]==null?'':r.vals[d]; if(r.bad[d]!=null){ n++; line.push({v:(v===''?'—':v)+' ('+r.bad[d]+')',s:1}); } else line.push({v:isFinite(Number(v))&&v!==''?Number(v):v,s:0}); }
     line.push(n?{v:n,s:1}:0); if(!r.p) line[3]={v:line[3],s:1}; rows1.push(line); });
   var rows2=[['Таб. №','ФИО','Дата','В файле','В приложении'].map(function(v){ return {v:v,s:2}; })].concat(R.diffs.map(function(x){ return [x.row.code,x.row.p?x.row.p.name:x.row.fname,pad(x.d)+'.'+a[1]+'.'+a[0],x.f,x.a]; }));
