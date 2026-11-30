@@ -917,7 +917,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='249';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='250';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -3097,7 +3097,8 @@ function xcPick(el){
     var day=B.records[ds]=B.records[ds]||{}; if(nr) day[p.id]={s:nr.s,h:nr.h,t:Date.now()}; else delete day[p.id]; if(!Object.keys(day).length) delete B.records[ds];
     save(); track(R.book,ds,p.id); if(ui.view==='month') renderMonth(); }
   R.pick[k+'|'+d]=src;
-  var w=$('xc2w'), sl=w?w.scrollLeft:0, st=$('sheet')?$('sheet').scrollTop:0; xcShow(); var w2=$('xc2w'); if(w2) w2.scrollLeft=sl; if($('sheet')) $('sheet').scrollTop=st;
+  var w=$('xc2w'), sl=w?w.scrollLeft:0, wt=w?w.scrollTop:0, st=$('sheet')?$('sheet').scrollTop:0, wy=window.scrollY;
+  xcShow(); var back=function(){ var w2=$('xc2w'); if(w2){ w2.scrollLeft=sl; w2.scrollTop=wt; } if($('sheet')) $('sheet').scrollTop=st; window.scrollTo(0,wy); }; back(); requestAnimationFrame(back);
   toast(src==='f'?'В табель поставлено как в файле: '+(xcNorm(row.vals[d])||'пусто')+' за '+pad(d)+'.'+R.month.slice(5,7):'Оставлено как в приложении');
 }
 function xmlE(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
