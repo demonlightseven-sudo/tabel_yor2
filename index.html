@@ -690,6 +690,15 @@ body.mon #tabbar,body.mon .books,body.mon .row2,body.mon #banner,body.mon #syncb
 .xcsum b{font-size:20px;color:var(--ink)}.xcsum .ok b{color:var(--work-t)}.xcsum .bad b{color:var(--ab-t)}
 .xcw{font-size:13px;margin:6px 0}
 .xclist{display:grid;gap:6px;margin-top:10px;max-height:50vh;overflow:auto}
+#sheet:has(.xc2w){max-width:min(1240px,98vw)}
+.xc2w{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.xc2{border-collapse:separate;border-spacing:0;font-size:11px}.xc2 th,.xc2 td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:26px;height:24px;text-align:center;padding:0 1px;font-variant-numeric:tabular-nums}
+.xc2 thead th{position:sticky;top:0;background:var(--surface);z-index:2;color:var(--muted);font-weight:600}
+.xc2 .xcn{position:sticky;left:0;background:var(--surface);z-index:1;min-width:150px;max-width:170px;text-align:left;padding:2px 6px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xc2 .xcn small{display:block;color:var(--ab-t);font-weight:700;font-size:10px}
+.xc2 thead .xcn{z-index:3}.xc2 .xcs{min-width:44px;color:var(--muted);font-size:10px}
+.xc2 tr.xcf td{border-top:2px solid color-mix(in srgb,var(--ink) 35%,transparent)}.xc2 td.xcdo{color:#c58b00}
+.xc2 td.xcb{background:var(--ab-bg);color:var(--ab-t);font-weight:800;cursor:pointer}.xc2 td.xcb:hover{outline:2px solid var(--ink);outline-offset:-2px}
+.xc2 td.xcon{outline:3px solid #2fa84f;outline-offset:-3px;background:var(--work-bg);color:var(--work-t)}.xc2 td.xcoff{background:transparent;color:var(--muted);font-weight:600}
 .xcp{border:1px solid var(--line);border-radius:8px;padding:6px 10px}.xcph{font-size:14px}.xcph small{color:var(--ab-t);font-weight:700;margin-left:4px}
 .xcd{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:12px}.xcd i{font-style:normal;font-weight:700;margin-right:4px}.xcd b{color:var(--ab-t)}
 
@@ -908,7 +917,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='248';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='249';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -3058,7 +3067,38 @@ function xcShow(){
     (R.onlyF.length?'<p class="xcw"><b>Есть в файле, нет в табеле приложения ('+R.onlyF.length+'):</b> '+R.onlyF.map(function(x){ return esc(x.code)+' '+esc(x.fname); }).join('; ')+'</p>':'')+
     (R.onlyA.length?'<p class="xcw"><b>Работали по приложению, нет в файле ('+R.onlyA.length+'):</b> '+R.onlyA.map(function(p){ return esc(p.num)+' '+esc(p.name); }).join('; ')+'</p>':'')+
     '<div class="acts"><button class="primary" data-a="xcmpout"'+(R.rows.length?'':' disabled')+'>Отметить разницу и выгрузить</button><button data-a="close">Закрыть</button></div>'+
-    (ks.length?'<div class="xclist">'+ks.map(function(k){ var g=by[k]; return '<div class="xcp"><div class="xcph"><b>'+esc(k)+'</b> '+esc(g.row.p?g.row.p.name:g.row.fname)+' <small>'+g.l.length+'</small></div><div class="xcd">'+g.l.map(function(x){ return '<span><i>'+x.d+'</i>файл <b>'+esc(x.f)+'</b> · прил. <b>'+esc(x.a)+'</b></span>'; }).join('')+'</div></div>'; }).join('')+'</div>':'<p class="note">Расхождений нет.</p>'));
+    (ks.length?xcTwoHtml(R,by,ks):'<p class="note">Расхождений нет.</p>'));
+}
+/* сверка «бок о бок»: на человека две строки — файл и приложение; клик по значению — выбрать верное (зелёная рамка) и поставить его в табель */
+function xcAV(B,p,ds){ var rec=((B.records||{})[ds]||{})[p.id]; if(rec) return rec.s==='work'?xcNorm(rec.h):(XC_ST[rec.s]||String(rec.s).toUpperCase()); return firedOn(p,ds)?'':(planOff(p,ds)===true?'DO':''); }
+function xcTwoHtml(R,by,ks){
+  var a=R.month.split('-').map(Number), nd=new Date(a[0],a[1],0).getDate(), L=Math.min(R.last||nd,nd), B=root.books[R.book], pk=R.pick||{}, i, h='<tr><th class="xcn">Работник</th><th class="xcs"></th>';
+  for(i=1;i<=L;i++) h+='<th>'+i+'</th>';
+  var body=ks.map(function(k){ var g=by[k], r=g.row, p=r.p, bad={}; g.l.forEach(function(x){ bad[x.d]=1; });
+    var line=function(src){ var s='<tr class="'+(src==='f'?'xcf':'xca')+'">'+(src==='f'?'<td class="xcn" rowspan="2"><b>'+esc(k)+'</b> '+esc(p?shortName(p.name):r.fname)+'<small>'+g.l.length+' расх.</small></td>':'')+'<td class="xcs">'+(src==='f'?'Файл':'Прил.')+'</td>';
+      for(var d=1;d<=L;d++){ var ds=R.month+'-'+pad(d), v=src==='f'?xcNorm(r.vals[d]):(p?xcAV(B,p,ds):''), c=pk[k+'|'+d];
+        var cls=(bad[d]?(c?(c===src?'xcb xcon':'xcb xcoff'):'xcb'):'')+(v==='DO'?' xcdo':'');
+        s+='<td class="'+cls+'"'+(bad[d]&&p?' data-a="xcpick" data-k="'+esc(k)+'" data-d="'+d+'" data-src="'+src+'" title="'+(src==='f'?'Поставить в табель как в файле':'Оставить как в приложении')+'"':'')+'>'+esc(v)+'</td>'; }
+      return s+'</tr>'; };
+    return line('f')+line('a'); }).join('');
+  return '<p class="note">Нажмите на верное значение в красной клетке: оно обведётся зелёной рамкой, и табель приложения исправится по нему. «Файл» — поставить в табель как в файле, «Прил.» — оставить как в приложении.</p>'+
+    '<div class="xc2w" id="xc2w"><table class="xc2"><thead>'+h+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+}
+function xcVal2Rec(v,p,ds){ v=String(v||'').toUpperCase(); var n=Number(String(v).replace(',','.'));
+  if(v!==''&&isFinite(n)&&n>0) return {s:'work',h:clampH(n)};
+  var m={AB:'ab',PL:'pl',SL:'sick',UL:'ul'}; if(m[v]) return {s:m[v],h:0};
+  if(v==='DO') return planOff(p,ds)===true?null:{s:'off',h:0};
+  if(v==='') return null; return undefined; }
+function xcPick(el){
+  var R=xcRes; if(!R) return; if(!isAdmin()){ toast('Исправлять табель по сверке может начальник участка и техник'); return; }
+  var k=el.dataset.k, d=Number(el.dataset.d), src=el.dataset.src, row=R.rows.filter(function(r){ return r.code===k; })[0], p=row&&row.p; if(!p) return;
+  var ds=R.month+'-'+pad(d), B=root.books[R.book]; R.pick=R.pick||{};
+  if(src==='f'){ var nr=xcVal2Rec(xcNorm(row.vals[d]),p,ds); if(nr===undefined){ toast('Не понял значение в файле: '+row.vals[d]); return; }
+    var day=B.records[ds]=B.records[ds]||{}; if(nr) day[p.id]={s:nr.s,h:nr.h,t:Date.now()}; else delete day[p.id]; if(!Object.keys(day).length) delete B.records[ds];
+    save(); track(R.book,ds,p.id); if(ui.view==='month') renderMonth(); }
+  R.pick[k+'|'+d]=src;
+  var w=$('xc2w'), sl=w?w.scrollLeft:0, st=$('sheet')?$('sheet').scrollTop:0; xcShow(); var w2=$('xc2w'); if(w2) w2.scrollLeft=sl; if($('sheet')) $('sheet').scrollTop=st;
+  toast(src==='f'?'В табель поставлено как в файле: '+(xcNorm(row.vals[d])||'пусто')+' за '+pad(d)+'.'+R.month.slice(5,7):'Оставлено как в приложении');
 }
 function xmlE(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function xcCol(i){ var s=''; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
@@ -3942,6 +3982,7 @@ document.addEventListener('click',function(e){
     case 'msort': mPopClose(); ui.mSort=(ui.mSort&&ui.mSort.d===el.dataset.d&&ui.mSort.s===el.dataset.s)?null:{d:el.dataset.d,s:el.dataset.s}; renderMonth(); break;
     case 'msortx': mPopClose(); ui.mSort=null; renderMonth(); break;
     case 'xcmp': xcmpPick(); break;
+    case 'xcpick': xcPick(el); break;
     case 'xcmpout': xcExport(); break;
     case 'mcell': mcOpen(el.dataset.d,id); break;
     case 'mcset': mcSet(el.dataset.s); break;
