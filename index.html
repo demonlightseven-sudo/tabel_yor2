@@ -908,7 +908,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='247';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='248';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -3040,8 +3040,9 @@ function xcCompare(rows,fname){
     if(firedOn(p,t)){ row.fired=1; res.fired.push(row); continue; }   /* уже уволен — не сверяем */
     for(var d=1;d<=Math.min(last,nd);d++){ var ds=m+'-'+pad(d), rec=(recs[ds]||{})[p.id], fv=xcNorm(row.vals[d]), av;
       if(rec) av=rec.s==='work'?xcNorm(rec.h):(XC_ST[rec.s]||String(rec.s).toUpperCase()); else av=firedOn(p,ds)?'':(planOff(p,ds)===true?'DO':'');
-      if(fv===''&&av==='') continue; res.cmp++;
-      if(fv===av){ res.eq++; continue; }
+      var fe=fv==='DO'?'':fv, ae=av==='DO'?'':av;   /* пусто и DO (выходной) — одно и то же */
+      if(fe===''&&ae==='') continue; res.cmp++;
+      if(fe===ae){ res.eq++; continue; }
       row.bad[d]=av||'—'; res.diffs.push({row:row,d:d,f:fv||'—',a:av||'—'}); } }
   B.people.forEach(function(p){ if(seen[p.id]||!p.num||firedGone(p,m+'-01')||firedOn(p,t)) return; for(var d=1;d<=Math.min(last,nd);d++){ var x=(recs[m+'-'+pad(d)]||{})[p.id]; if(x&&x.s==='work'){ res.onlyA.push(p); return; } } });
   return res;
