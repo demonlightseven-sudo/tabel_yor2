@@ -885,6 +885,7 @@ body.kb #tabbar{display:none!important}
 .dtsend>summary small{font-weight:400;font-size:11px;opacity:.85;white-space:normal;max-width:150px}
 .dtpop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:grid;gap:8px;min-width:200px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .dtpop label{display:flex;gap:8px;align-items:center;font-size:14px}
+.dtpop{min-width:260px;max-height:60vh;overflow-y:auto}.dtgrp{display:grid;gap:6px}.dtgrp>b{font-size:12px;color:var(--muted);margin-top:2px}
 .dti.acc{background:var(--work-bg);border-radius:8px;padding:8px;margin:4px 0;border-top-color:transparent}.dti.part{background:color-mix(in srgb,var(--work-bg) 45%,transparent);border-radius:8px;padding:8px;margin:4px 0}
 .dtchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}.dtchips .dtwho{margin:0 0 0 4px}
 .dtchip{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.dtchip.on{background:var(--work);border-color:var(--work);color:#fff;font-weight:700}
@@ -938,7 +939,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='261';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='262';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1511,7 +1512,11 @@ function mergePull(b,d0,items){
   return changed;
 }
 /* ---------------------------------------------- задачи на день: пишет начальник участка, видят техник, прорабы, бригадиры участка */
-var dtDate='', dtBd='', DT_TO=[['tech','Техники'],['prorab','Прорабы'],['brigu','Бригадир'],['perev','Переводчик']], dtTo={}, dtDraft='', dtCur=null;
+var dtDate='', dtBd='', DT_TO=[['tech','Техники'],['prorab','Прорабы'],['brigu','Бригадир'],['perev','Переводчик']], dtTo={}, dtDraft='', dtCur=null, dtUsers=null, dtUBusy=false;
+/* кому можно отправить: пользователи из меню «Пользователи» с этими уровнями */
+var DT_UROLES=['tech','techu','prorab','brigu','perev'];
+function dtUsersLoad(){ if(dtUsers||dtUBusy||!syncOn()||role()!=='nach') return; dtUBusy=true;
+  call({action:'users'}).then(function(j){ dtUBusy=false; dtUsers=(j.users||[]).filter(function(u){ return !u.off&&u.fio&&DT_UROLES.indexOf(u.role)>=0; }); if(ui.view==='board') renderX(); }).catch(function(){ dtUBusy=false; }); }
 var DT_TO_OLD={tech:'Техники',prorab:'Прорабы',brigu:'Бригадир',perev:'Переводчик'};
 function dtItems(d){ return bdItems(d).filter(function(x){ return x.kind==='dt'; }).sort(function(a,b){ return (a.t||0)-(b.t||0); }); }
 function dtOks(d,id){ return bdItems(d).filter(function(x){ return x.kind==='dtok'&&x.data&&x.data.tid===id; }); }
@@ -1520,7 +1525,8 @@ function dtAccs(d,id){ return bdItems(d).filter(function(x){ return x.kind==='dt
 function dtToTxt(to){ return (to||[]).map(function(k){ return DT_TO_OLD[k]||k; }).join(', '); }
 /* кому адресованы задачи для текущего пользователя */
 function dtMyKeys(){ var r=role(); if(isPerev()) return ['perev']; if(r==='tech'||r==='techu') return ['tech']; if(r==='prorab'||r==='brigu') return [r]; return []; }
-function dtForMe(t){ var k=dtMyKeys(); return (t.data.to||[]).some(function(x){ return k.indexOf(x)>=0; }); }
+function dtForMe(t){ if(Array.isArray(t.data.users)&&t.data.users.length){ var me=fioKey(whoBase(sync.who)); return t.data.users.some(function(u){ return fioKey(u)===me; }); } var k=dtMyKeys(); return (t.data.to||[]).some(function(x){ return k.indexOf(x)>=0; }); }
+function dtToNames(t){ return Array.isArray(t.data.users)&&t.data.users.length?t.data.users.map(function(u){ return shortName(u); }).join(', '):dtToTxt(t.data.to); }
 function dtAccByMe(d,t){ var me=fioKey(whoBase(sync.who)); return dtAccs(d,t.id).some(function(o){ return fioKey((o.data||{}).fio||o.who)===me; }); }
 function dtUnacc(d){ return dtItems(d).filter(function(t){ return dtForMe(t)&&!dtAccByMe(d,t); }); }
 /* в начале дня — только «Задачи на сегодня», пока не нажмут «Задачи приняты» */
@@ -1529,35 +1535,39 @@ function dtFilesHtml(fs){ return (fs||[]).map(function(f){ return '<button type=
 function dtOkHtml(o){ var x=o.data||{}; return '<div class="dtok"><b>✓ Выполнено: '+esc(shortName(whoBase(x.fio||o.who)))+'</b> <small>'+fmtDT(o.t)+'</small>'+(x.note?'<div class="dtnote">'+esc(x.note)+'</div>':'')+(x.files&&x.files.length?'<div class="dtfs">'+dtFilesHtml(x.files)+'</div>':'')+'</div>'; }
 function dtAccHtml(L){ return L.length?'<div class="dtacc">Приняли: '+L.map(function(o){ return '<b>'+esc(shortName(whoBase((o.data||{}).fio||o.who)))+'</b> <small>'+fmtDT(o.t)+'</small>'; }).join(', ')+'</div>':''; }
 /* рамка «Задачи на день» на доске начальника участка */
+function dtSelNames(){ return Object.keys(dtTo).map(function(k){ return shortName(dtTo[k]); }); }
 function dtBoardHtml(){
-  var d=dtBd||today(), nach=role()==='nach', t0=today(); bdFetch(d,false);
-  var L=dtItems(d), sel=DT_TO.filter(function(x){ return dtTo[x[0]]; });
+  var d=dtBd||today(), nach=role()==='nach', t0=today(); bdFetch(d,false); if(nach) dtUsersLoad();
+  var L=dtItems(d), sel=dtSelNames();
   var head='<div class="dthead"><h3 class="tbth3">Задачи на</h3>'+
     (nach?'<button type="button" class="xarr dtar" data-a="dtbdsh" data-d="-1" aria-label="Предыдущий день">◀</button><button type="button" class="hdate dtdate'+(d===t0?'':' past')+'" data-a="xdpick" data-k="dtbd" aria-label="Выбрать день">'+esc(dmyLong(d))+(d===t0?'':' ⚠')+'</button><button type="button" class="xarr dtar" data-a="dtbdsh" data-d="1" aria-label="Следующий день">▶</button>'
       :'<span class="hdate hstatic dtdate">'+esc(dmyLong(d))+'</span>')+'</div>';
+  var pick=dtUsers===null?'<p class="note">Загружаю пользователей…</p>':!dtUsers.length?'<p class="note">В «Пользователях» нет техников, прорабов, бригадира участка и переводчика.</p>':
+    ROLES.filter(function(r){ return DT_UROLES.indexOf(r.id)>=0; }).map(function(r){ var l=dtUsers.filter(function(u){ return u.role===r.id; }); return l.length?'<div class="dtgrp"><b>'+esc(r.name)+'</b>'+l.map(function(u){ var k=fioKey(u.fio); return '<label><input type="checkbox" data-dtu="'+esc(u.fio)+'"'+(dtTo[k]?' checked':'')+'> '+esc(u.fio)+'</label>'; }).join('')+'</div>':''; }).join('');
   var form=nach?'<div class="dtform"><textarea id="dt_text" rows="3" maxlength="2000" placeholder="Список задач на '+esc(dmyLong(d))+' — каждая задача с новой строки">'+esc(dtDraft)+'</textarea>'+
-      '<details class="dtsend"><summary>Кому отправить ▾'+(sel.length?'<small>'+esc(sel.map(function(x){ return x[1]; }).join(', '))+'</small>':'')+'</summary><div class="dtpop">'+
-        DT_TO.map(function(x){ return '<label><input type="checkbox" data-dtto="'+x[0]+'"'+(dtTo[x[0]]?' checked':'')+'> '+x[1]+'</label>'; }).join('')+
+      '<details class="dtsend"><summary>Кому отправить ▾<small>'+esc(sel.join(', '))+'</small></summary><div class="dtpop">'+pick+
         '<button type="button" class="primary" data-a="dtadd">Отправить</button></div></details></div>':'';
-  var list=L.length?L.map(function(t,i){ var ok=dtOks(d,t.id), acc=dtAccs(d,t.id), to=t.data.to||[];
-      var accK={}; acc.forEach(function(o){ var k=(o.data||{}).rk; if(k) accK[k]=1; });
-      var all=to.length&&to.every(function(k){ return accK[k]; }), some=acc.length>0;
+  var list=L.length?L.map(function(t,i){ var ok=dtOks(d,t.id), acc=dtAccs(d,t.id), us=Array.isArray(t.data.users)&&t.data.users.length?t.data.users:null;
+      var accF={}, accK={}; acc.forEach(function(o){ var x=o.data||{}; accF[fioKey(x.fio||o.who)]=1; if(x.rk) accK[x.rk]=1; });
+      var chips=us?us.map(function(u){ var on=accF[fioKey(u)]; return [on,shortName(u)]; }):(t.data.to||[]).map(function(k){ return [accK[k],DT_TO_OLD[k]||k]; });
+      var all=chips.length&&chips.every(function(c){ return c[0]; }), some=acc.length>0;
       return '<div class="dti'+(all?' acc':some?' part':'')+(ok.length?' done':'')+'"><div class="dtih"><b>'+(i+1)+'.</b> <span class="dtt">'+esc(t.data.text||'')+'</span>'+(nach?'<button type="button" class="dtx" data-a="dtdel" data-id="'+esc(t.id)+'" data-d="'+esc(d)+'" aria-label="Удалить задачу">✕</button>':'')+'</div>'+
-        '<div class="dtchips">'+to.map(function(k){ return '<span class="dtchip'+(accK[k]?' on':'')+'">'+(accK[k]?'✓ ':'')+esc(DT_TO_OLD[k]||k)+'</span>'; }).join('')+'<small class="dtwho">'+fmtDT(t.t)+'</small></div>'+
-        dtAccHtml(acc)+(acc.length?'':'<div class="dtwait">ещё не приняли</div>')+ok.map(dtOkHtml).join('')+'</div>'; }).join('')
+        '<div class="dtchips">'+chips.map(function(c){ return '<span class="dtchip'+(c[0]?' on':'')+'">'+(c[0]?'✓ ':'')+esc(c[1])+'</span>'; }).join('')+'<small class="dtwho">'+fmtDT(t.t)+'</small></div>'+
+        (acc.length?(us?'':dtAccHtml(acc)):'<div class="dtwait">ещё не приняли</div>')+ok.map(dtOkHtml).join('')+'</div>'; }).join('')
       :'<p class="note">На '+esc(dmyLong(d))+' задач нет.</p>';
   return '<div class="dtbox">'+head+form+list+'</div>';
 }
 document.addEventListener('input',function(e){ var t=e.target; if(t&&t.id==='dt_text') dtDraft=t.value; },true);
-document.addEventListener('change',function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.dtto){ if(t.checked) dtTo[t.dataset.dtto]=1; else delete dtTo[t.dataset.dtto]; var sm=t.closest('details'); sm=sm&&sm.querySelector('summary small'); var s=DT_TO.filter(function(x){ return dtTo[x[0]]; }).map(function(x){ return x[1]; }).join(', '); if(sm) sm.textContent=s; else if(s){ var su=t.closest('details').querySelector('summary'); su.insertAdjacentHTML('beforeend','<small>'+esc(s)+'</small>'); } } },true);
+document.addEventListener('change',function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.dtu!=null){ var k=fioKey(t.dataset.dtu); if(t.checked) dtTo[k]=t.dataset.dtu; else delete dtTo[k]; var sm=t.closest('details'); sm=sm&&sm.querySelector('summary small'); if(sm) sm.textContent=dtSelNames().join(', '); } },true);
 function dtAdd(){
   if(role()!=='nach'){ toast('Задачи пишет начальник участка'); return; }
-  var d=dtBd||today(), lines=String(dtDraft||'').split(/\r?\n/).map(function(l){ return l.replace(/^\s*(\d+[.)]|[-–•])\s*/,'').trim().slice(0,500); }).filter(Boolean), to=DT_TO.map(function(x){ return x[0]; }).filter(function(k){ return dtTo[k]; });
+  var d=dtBd||today(), lines=String(dtDraft||'').split(/\r?\n/).map(function(l){ return l.replace(/^\s*(\d+[.)]|[-–•])\s*/,'').trim().slice(0,500); }).filter(Boolean), users=Object.keys(dtTo).map(function(k){ return dtTo[k]; }), to=[];
+  (dtUsers||[]).forEach(function(u){ if(dtTo[fioKey(u.fio)]){ var rk=u.role==='techu'?'tech':u.role; if(to.indexOf(rk)<0) to.push(rk); } });
   if(!lines.length){ toast('Напишите список задач'); var ta=$('dt_text'); if(ta) ta.focus(); return; }
-  if(!to.length){ toast('Отметьте, кому отправить'); return; }
+  if(!users.length){ toast('Отметьте, кому отправить'); return; }
   if(!syncOn()){ toast('Нет связи с сервером'); return; }
   var by=whoBase(sync.who), base=Date.now(), ch=Promise.resolve();
-  lines.forEach(function(text,i){ ch=ch.then(function(){ return bdPut({kind:'dt',d:d,obj:'',id:('dt|'+d+'|'+(base+i).toString(36)),data:{text:text,to:to,by:by}}); }); });
+  lines.forEach(function(text,i){ ch=ch.then(function(){ return bdPut({kind:'dt',d:d,obj:'',id:('dt|'+d+'|'+(base+i).toString(36)),data:{text:text,to:to,users:users,by:by}}); }); });
   ch.then(function(){ dtDraft=''; var ta=$('dt_text'); if(ta) ta.value=''; toast('Отправлено задач: '+lines.length); bdFetch(d,true); })
     .catch(function(e){ toast('Не все задачи отправлены: '+((e&&e.message)||'нет связи')); bdFetch(d,true); });
 }
@@ -1578,7 +1588,7 @@ function dtRender(){
   return '<h2 class="dh2">Задачи на '+esc(dmyLong(d))+'</h2>'+
     (gate?'<p class="note dtgnote">Сначала примите задачи на сегодня — после этого откроются остальные разделы.</p>':'')+
     (L.length?L.map(function(t,i){ var ok=dtOks(d,t.id), mine=ok.filter(function(o){ return fioKey(whoBase((o.data||{}).fio||o.who))===me; })[0], acc=dtAccByMe(d,t);
-      return '<div class="xcard dtc'+(acc?' acc':'')+(mine?' done':'')+'"><div class="dtih"><b>'+(i+1)+'.</b> <span class="dtt">'+esc(t.data.text||'')+'</span></div><small class="dtwho">От: '+esc(t.data.by||'начальник участка')+' · '+fmtDT(t.t)+' · кому: '+esc(dtToTxt(t.data.to))+'</small>'+
+      return '<div class="xcard dtc'+(acc?' acc':'')+(mine?' done':'')+'"><div class="dtih"><b>'+(i+1)+'.</b> <span class="dtt">'+esc(t.data.text||'')+'</span></div><small class="dtwho">От: '+esc(t.data.by||'начальник участка')+' · '+fmtDT(t.t)+' · кому: '+esc(dtToNames(t))+'</small>'+
         dtAccHtml(dtAccs(d,t.id))+ok.map(dtOkHtml).join('')+(acc&&!mine?'<button type="button" class="dtokb" data-a="dtok" data-id="'+esc(t.id)+'" data-d="'+esc(d)+'">✓ Выполнено</button>':'')+'</div>'; }).join('')+
       (un.length?'<button type="button" class="primary dtaccb" data-a="dtacc">✓ Задачи приняты</button>':'')
     :'<p class="note">На '+esc(dmyLong(d))+' задач от начальника участка нет.</p>');
