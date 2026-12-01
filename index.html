@@ -885,7 +885,13 @@ body.kb #tabbar{display:none!important}
 .dtsend>summary small{font-weight:400;font-size:11px;opacity:.85;white-space:normal;max-width:150px}
 .dtpop{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:grid;gap:8px;min-width:200px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .dtpop label{display:flex;gap:8px;align-items:center;font-size:14px}
-.dtpop{min-width:260px;max-height:60vh;overflow-y:auto}.dtgrp{display:grid;gap:6px}.dtgrp>b{font-size:12px;color:var(--muted);margin-top:2px}
+.dtpop{min-width:260px;max-height:60vh;overflow-y:auto}.dtgrp{display:grid;gap:6px}
+.dtw{border-top:1px solid var(--line);padding:8px 0 4px}.dtwh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}.dtwh small{font-size:12px;color:var(--muted)}.dtw.acc .dtwh small{color:var(--work-t);font-weight:700}
+.dtr{display:flex;gap:8px;align-items:flex-start;padding:4px 0}.dtr .dtt{font-size:14px}.dtr .dtx{min-height:24px;padding:0 6px;font-size:12px}
+.dtbx{flex:0 0 20px;width:20px;height:20px;margin-top:1px;border:2px solid var(--muted);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;line-height:1;color:#fff}
+.dtr.on .dtbx{background:var(--work);border-color:var(--work)}
+.dtrt{display:block;font-size:11px;color:var(--work-t)}.dtrd{font-weight:700}
+.dtgrp>b{font-size:12px;color:var(--muted);margin-top:2px}
 .dti.acc{background:var(--work-bg);border-radius:8px;padding:8px;margin:4px 0;border-top-color:transparent}.dti.part{background:color-mix(in srgb,var(--work-bg) 45%,transparent);border-radius:8px;padding:8px;margin:4px 0}
 .dtchips{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}.dtchips .dtwho{margin:0 0 0 4px}
 .dtchip{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}.dtchip.on{background:var(--work);border-color:var(--work);color:#fff;font-weight:700}
@@ -939,7 +945,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='262';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='263';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1547,13 +1553,19 @@ function dtBoardHtml(){
   var form=nach?'<div class="dtform"><textarea id="dt_text" rows="3" maxlength="2000" placeholder="Список задач на '+esc(dmyLong(d))+' — каждая задача с новой строки">'+esc(dtDraft)+'</textarea>'+
       '<details class="dtsend"><summary>Кому отправить ▾<small>'+esc(sel.join(', '))+'</small></summary><div class="dtpop">'+pick+
         '<button type="button" class="primary" data-a="dtadd">Отправить</button></div></details></div>':'';
-  var list=L.length?L.map(function(t,i){ var ok=dtOks(d,t.id), acc=dtAccs(d,t.id), us=Array.isArray(t.data.users)&&t.data.users.length?t.data.users:null;
-      var accF={}, accK={}; acc.forEach(function(o){ var x=o.data||{}; accF[fioKey(x.fio||o.who)]=1; if(x.rk) accK[x.rk]=1; });
-      var chips=us?us.map(function(u){ var on=accF[fioKey(u)]; return [on,shortName(u)]; }):(t.data.to||[]).map(function(k){ return [accK[k],DT_TO_OLD[k]||k]; });
-      var all=chips.length&&chips.every(function(c){ return c[0]; }), some=acc.length>0;
-      return '<div class="dti'+(all?' acc':some?' part':'')+(ok.length?' done':'')+'"><div class="dtih"><b>'+(i+1)+'.</b> <span class="dtt">'+esc(t.data.text||'')+'</span>'+(nach?'<button type="button" class="dtx" data-a="dtdel" data-id="'+esc(t.id)+'" data-d="'+esc(d)+'" aria-label="Удалить задачу">✕</button>':'')+'</div>'+
-        '<div class="dtchips">'+chips.map(function(c){ return '<span class="dtchip'+(c[0]?' on':'')+'">'+(c[0]?'✓ ':'')+esc(c[1])+'</span>'; }).join('')+'<small class="dtwho">'+fmtDT(t.t)+'</small></div>'+
-        (acc.length?(us?'':dtAccHtml(acc)):'<div class="dtwait">ещё не приняли</div>')+ok.map(dtOkHtml).join('')+'</div>'; }).join('')
+  /* полученные задачи — вместе по каждому работнику; квадратик загорается зелёной галочкой, когда задачу приняли */
+  var G={}, GO=[];
+  function grp(k,name){ if(!G[k]){ G[k]={name:name,rows:[]}; GO.push(k); } return G[k]; }
+  L.forEach(function(t){ var acc=dtAccs(d,t.id), ok=dtOks(d,t.id), us=Array.isArray(t.data.users)&&t.data.users.length?t.data.users:null;
+    var fk=function(o){ return fioKey(((o.data||{}).fio)||o.who); };
+    if(us) us.forEach(function(u){ var k=fioKey(u), a=acc.filter(function(o){ return fk(o)===k; })[0], dn=ok.filter(function(o){ return fk(o)===k; })[0]; grp(k,u).rows.push({t:t,a:a,dn:dn}); });
+    else (t.data.to||[]).forEach(function(rk){ var a=acc.filter(function(o){ return (o.data||{}).rk===rk; })[0], dn=ok[0]; grp('r:'+rk,DT_TO_OLD[rk]||rk).rows.push({t:t,a:a,dn:dn}); });
+  });
+  var list=GO.length?GO.map(function(k){ var g=G[k], na=g.rows.filter(function(r){ return r.a; }).length, all=na===g.rows.length;
+      return '<div class="dtw'+(all?' acc':'')+'"><div class="dtwh"><b>'+esc(shortName(g.name))+'</b><small>'+(all?'✓ приняты все':'принято '+na+' из '+g.rows.length)+'</small></div>'+
+        g.rows.map(function(r){ return '<div class="dtr'+(r.a?' on':'')+'"><span class="dtbx" aria-label="'+(r.a?'принята':'не принята')+'">'+(r.a?'✓':'')+'</span><span class="dtt">'+esc(r.t.data.text||'')+
+          (r.a?'<small class="dtrt">принял '+fmtDT(r.a.t)+'</small>':'')+(r.dn?'<small class="dtrt dtrd">✓ выполнено '+fmtDT(r.dn.t)+'</small>':'')+'</span>'+
+          (nach?'<button type="button" class="dtx" data-a="dtdel" data-id="'+esc(r.t.id)+'" data-d="'+esc(d)+'" aria-label="Удалить задачу">✕</button>':'')+'</div>'; }).join('')+'</div>'; }).join('')
       :'<p class="note">На '+esc(dmyLong(d))+' задач нет.</p>';
   return '<div class="dtbox">'+head+form+list+'</div>';
 }
