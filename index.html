@@ -922,7 +922,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='259';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='260';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -2765,12 +2765,19 @@ function memoTaskObjs(d){
   ord.sort(function(a,b){ var ia=ND_OBJS.indexOf(a), ib=ND_OBJS.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib)||(a<b?-1:1); });
   return ord.filter(function(o){ return by[o].length; }).map(function(o){ return {code:o,works:by[o].join('\n')}; });
 }
-function memoObjName(all,code){ var k=code.toLowerCase(), n=srcName(code);
+/* «Название (11UZU, 1.1.1)» → «Название (11UZU)»: объект — только код, без участка */
+function memoObjClean(s){ s=String(s||''); ND_OBJS.forEach(function(c){ s=s.replace(new RegExp('('+c+')\\s*,[^)]*\\)','i'),'$1)'); }); return s; }
+function memoObjName(all,code){ var k=code.toLowerCase(), n=srcName(code); if(n) return n;
   [root.cur,root.cur==='rf'?'are':'rf'].forEach(function(b){ var c=all[b]||{}; (Array.isArray(c.objs)?c.objs:[]).forEach(function(o){ if(!n&&o&&String(o.obj||'').toLowerCase().indexOf(k)>=0) n=String(o.obj); }); (c.names||[]).forEach(function(x){ if(!n&&String(x).toLowerCase().indexOf(k)>=0) n=String(x); }); });
-  return n||code; }
+  return n?memoObjClean(n):code; }
 function memoAutoFill(force){
+  var all=memoLoad(), chg=false;
+  ['rf','are'].forEach(function(b){ var cb=all[b]; if(!cb) return;
+    (Array.isArray(cb.objs)?cb.objs:[]).forEach(function(o){ if(o&&o.obj){ var v=memoObjClean(o.obj); if(v!==o.obj){ o.obj=v; chg=true; } } });
+    if(Array.isArray(cb.names)){ var nn=cb.names.map(memoObjClean).filter(function(x,i,a){ return a.indexOf(x)===i; }); if(nn.join('\n')!==cb.names.join('\n')){ cb.names=nn; chg=true; } } });
+  if(chg) memoSaveAll(all);
   var d=ui.date; bdFetch(d,false); var L=memoTaskObjs(d); if(!L.length) return false;
-  var all=memoLoad(), c=all[root.cur]=all[root.cur]||{};
+  var c=all[root.cur]=all[root.cur]||{};
   if(!force&&all._fillD===d&&c.fillD===d) return false;
   var names=L.map(function(x){ return memoObjName(all,x.code); });
   if(force||all._fillD!==d){ all._w=L.map(function(x){ return x.works; }); all._fillD=d; }
