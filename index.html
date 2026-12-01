@@ -922,7 +922,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='258';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='259';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4479,7 +4479,7 @@ function sheetXDate(k){ var d=xDateGet(k);
 /* кнопка дня: на компьютере «ср, 28 октября», на телефоне «28.10» */
 function dLbl(d){ var x=parseYmd(d); return '<span class="dlong">'+esc(dmyLong(d))+'</span><span class="dshort">'+('0'+x.getDate()).slice(-2)+'.'+('0'+(x.getMonth()+1)).slice(-2)+'</span>'; }
 function dmyLong(d){ var x=parseYmd(d); return WD[x.getDay()]+', '+x.getDate()+' '+MONTHS_G[x.getMonth()]; }
-function tkObjSelect(id,cur){ var opts=[]; ND_OBJS.forEach(function(o){ opts.push([o,o]); (TK_OBJ_SUBS[o]||[]).forEach(function(sb){ opts.push([o+'|'+sb,o+' ('+sb+')']); }); });
+function tkObjSelect(id,cur){ var opts=ND_OBJS.map(function(o){ return [o,o]; }); cur=String(cur||'').split('|')[0];   // только объекты из «Исходных данных»
   return '<select id="'+id+'">'+opts.map(function(x){ return '<option value="'+esc(x[0])+'"'+(x[0]===cur?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select>'; }
 function subTag(it){ return it&&it.s?'<small class="tksub">'+esc(it.s)+'</small> ':''; }
 function objSelect(id,cur){ return '<select id="'+id+'">'+ND_OBJS.map(function(o){ return '<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'; }
