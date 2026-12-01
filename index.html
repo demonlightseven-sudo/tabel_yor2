@@ -922,7 +922,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='257';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='258';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4686,9 +4686,9 @@ function abDashHtml(d){
       rows.slice(0,5).map(function(x){ return '<tr><td>'+esc(x.p.num||'')+'</td><td class="f" title="'+esc(x.p.name)+'">'+esc(shortName(x.p.name))+'</td><td>'+(x.pc||'')+'</td><td>'+(x.cc||'')+'</td><td><b>'+x.c+'</b></td><td>'+x.best+'</td></tr>'; }).join('')+'</tbody></table>'
       :'<p class="note">Прогулов нет.</p>')+'</div>';
 }
-/* дашборд посещаемости: 14 дней по выбранный день, РФ + АРЕ */
+/* дашборд посещаемости: 30 дней (месяц) по выбранный день, РФ + АРЕ */
 function attDashHtml(d){
-  var N=14, days=[], i, sum=function(a,b){ var o={}; Object.keys(a).forEach(function(k){ o[k]=(a[k]||0)+(b[k]||0); }); return o; };
+  var N=30, days=[], i, sum=function(a,b){ var o={}; Object.keys(a).forEach(function(k){ o[k]=(a[k]||0)+(b[k]||0); }); return o; };
   for(i=N-1;i>=0;i--){ var ds=addDays(d,-i), rf=bookDay('rf',ds), ar=bookDay('are',ds), t=sum(rf,ar); t.d=ds; t.rf=rf; t.ar=ar; days.push(t); }
   var rate=function(x){ var b=x.work+x.ab; return b?Math.round(x.work*100/b):null; };
   var today0=days[N-1], has=days.filter(function(x){ return x.work+x.ab>0; });
@@ -4697,8 +4697,8 @@ function attDashHtml(d){
   var m1=d.slice(0,8)+'01', pm=shiftMonth(d.slice(0,7),-1), dd=Number(d.slice(8,10)), pdays=daysIn(pm), pe=pm+'-'+pad(Math.min(dd,pdays));
   var abM=abSum(m1,d), abP=abSum(pm+'-01',pe), dl=abM-abP;
   var mx=Math.max.apply(null,days.map(function(x){ return x.work+x.ab; }).concat([1]));
-  var W=420, H=150, pl=4, pb=18, bw=(W-pl*2)/N, sc=(H-pb-28)/mx;
-  var bars=days.map(function(x,k){ var X=pl+k*bw+2, w=bw-4, hw=x.work*sc, ha=x.ab*sc, y0=H-pb, wd=parseYmd(x.d).getDay(), r=rate(x);
+  var W=640, H=170, pl=4, pb=18, bw=(W-pl*2)/N, sc=(H-pb-28)/mx;
+  var bars=days.map(function(x,k){ var X=pl+k*bw+1.5, w=bw-3, hw=x.work*sc, ha=x.ab*sc, y0=H-pb, wd=parseYmd(x.d).getDay(), r=rate(x);
     var ty=y0-hw-ha-3-(x.ab?12:0);
     return '<g class="adg"><title>'+esc(ndDmy(x.d))+': пришли '+x.work+', прогул '+x.ab+(r!=null?', явка '+r+'%':'')+'</title>'+
       '<rect x="'+(X-1.5).toFixed(1)+'" y="2" width="'+(w+3).toFixed(1)+'" height="'+(H-pb-1)+'" rx="3" fill="transparent" class="adhit"/>'+
@@ -4711,7 +4711,7 @@ function attDashHtml(d){
   var t=function(v,s,cls){ return '<div'+(cls?' class="'+cls+'"':'')+'><b>'+v+'</b><span>'+s+'</span></div>'; };
   var r0=rate(today0);
   return '<div class="abd add"><h4>Посещаемость · '+esc(ndDmy(addDays(d,-(N-1))).slice(0,5))+'–'+esc(ndDmy(d).slice(0,5))+'</h4>'+
-    '<div class="abt">'+t(r0!=null?r0+'%':'—','явка за день',r0!=null&&r0<90?'adlo':'')+t(avg!=null?avg+'%':'—','средняя за 14 дн.')+
+    '<div class="abt">'+t(r0!=null?r0+'%':'—','явка за день',r0!=null&&r0<90?'adlo':'')+t(avg!=null?avg+'%':'—','средняя за 30 дн.')+
       t(abM,'прогулов с 1-го','adab')+t((dl>0?'+':'')+dl,'к прошлому месяцу',dl>0?'adup':dl<0?'addn':'')+'</div>'+
     '<svg class="adch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Пришли и прогулы по дням">'+bars+'</svg>'+
     '<div class="adlg"><span><i class="adw"></i>пришли</span><span><i class="ada"></i>прогул</span><span>явка = пришли ÷ (пришли + прогул)</span></div>'+
