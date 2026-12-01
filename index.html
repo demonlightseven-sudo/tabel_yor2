@@ -922,7 +922,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='256';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='257';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -2891,7 +2891,10 @@ function memoTimes(x,c){
     if(isFinite(f)&&x.h>0) e=f+br+Math.round(x.h*60);   // все часы из табеля — работа в выходной
     return {from:tstr(f),to:tstr(e),bf:br?tstr(bf):'-',bt:br?tstr(bt):'-',h:Math.max(0,(e-f-br)/60)};
   }
-  var to=tmin(c.to), n=memoNorm(root.cur), from=x.h>n?to-Math.round((x.h-n)*60):tmin(c.from);
+  /* сверхурочные идут подряд сразу после нормы: с «Начала сверхурочной» на столько часов, сколько в табеле сверх нормы */
+  var n=memoNorm(root.cur), from=tmin(c.from), to;
+  if(x.h>n) to=from+Math.round((x.h-n)*60);
+  else { to=tmin(c.to); if(isFinite(to)&&isFinite(from)&&to<=from) to+=1440; }
   return {from:tstr(from),to:tstr(to),bf:'-',bt:'-',h:Math.max(0,(to-from)/60)};
 }
 function memoTabs(t){ return '<div class="mtype" role="tablist" aria-label="Вид документа"><button role="tab" data-a="mtype" data-t="ot" aria-selected="'+(t==='ot')+'">Сверхурочная работа</button><button role="tab" data-a="mtype" data-t="rvd" aria-selected="'+(t==='rvd')+'">Выходной / праздничный день</button><button role="tab" data-a="mtype" data-t="abs" aria-selected="'+(t==='abs')+'">Акт об отсутствии</button></div>'; }
@@ -2967,13 +2970,13 @@ function renderDocs(){
     memoTabs(rvd?'rvd':'ot')+
     '<h2 class="dh2">'+(rvd?'Служебная записка о работе в выходные и нерабочие праздничные дни':'Служебная записка о сверхурочной работе')+'</h2>'+
     '<p class="note">Табель '+BOOKS[root.cur]+', '+WD_FULL[d.getDay()]+', '+d.getDate()+' '+MONTHS_G[d.getMonth()]+' '+d.getFullYear()+'. '+
-      (rvd?'Отмечены сами те, у кого этот день выходной по графику и кто вышел на работу. ':'Норма — '+n+' ч: кто отработал больше, отмечен сам. ')+'День меняется кнопкой с датой вверху.</p>'+
+      (rvd?'Отмечены сами те, у кого этот день выходной по графику и кто вышел на работу. ':'Норма — '+n+' ч: кто отработал больше, отмечен сам; сверхурочные считаются подряд от начала сверхурочной. ')+'День меняется кнопкой с датой вверху.</p>'+
     (rvd?'<div class="dgrid"><div class="fld"><label for="m_rfrom">Работа с</label><input type="time" id="m_rfrom" value="'+c.rfrom+'"></div>'+
       '<div class="fld"><label for="m_rto">по</label><input type="time" id="m_rto" value="'+c.rto+'"></div>'+
       '<div class="fld"><label for="m_rbf">Перерыв с (пусто — без перерыва)</label><input type="time" id="m_rbf" value="'+esc(c.rbf)+'"></div>'+
       '<div class="fld"><label for="m_rbt">Перерыв по</label><input type="time" id="m_rbt" value="'+esc(c.rbt)+'"></div></div>'
-    :'<div class="dgrid"><div class="fld"><label for="m_to">Работают до</label><input type="time" id="m_to" value="'+c.to+'"></div>'+
-    '<div class="fld"><label for="m_from">Начало сверхурочной (для тех, у кого в табеле норма)</label><input type="time" id="m_from" value="'+c.from+'"></div></div>')+
+    :'<div class="dgrid"><div class="fld"><label for="m_from">Начало сверхурочной (окончание нормы)</label><input type="time" id="m_from" value="'+c.from+'"></div>'+
+    '<div class="fld"><label for="m_to">Работают до (для тех, у кого в табеле норма)</label><input type="time" id="m_to" value="'+c.to+'"></div></div>')+
     '<details class="ndfold" data-fold="memo'+(rvd?'r':'o')+'"'+(typeof ndFold!=='undefined'&&ndFold&&ndFold['memo'+(rvd?'r':'o')]?' open':'')+'><summary><span class="dh3">Работники</span> <span class="ndob">отмечено '+sel+' из '+list.length+'</span></summary>'+
     (list.length?'<div class="mlist">'+rows+'</div>':'<p class="note">В этот день в табеле '+BOOKS[root.cur]+' нет отметок «Пришёл». Сначала отметьте явку.</p>')+'</details>'+
     '<h3 class="dh3">Объекты и работы</h3>'+(memoTaskObjs(ui.date).length?'<p class="note">Заполнено из наряд-заданий на '+esc(ndDmy(ui.date))+'. Объёмы можно поправить — исправления сохранятся. <button type="button" data-a="memofill">↻ Заново из наряд-заданий</button></p>':'<p class="note">Наряд-заданий на этот день пока нет — впишите работы вручную.</p>')+c.objs.map(function(o,k){
