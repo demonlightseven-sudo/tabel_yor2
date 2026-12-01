@@ -873,6 +873,9 @@ body.vzv #hnav{display:flex}
 .zvt2>.zvgr:first-of-type{border-top:0}
 @media (min-width:700px){.zvr{grid-template-columns:minmax(0,1fr) 120px 100px 110px}}
 .zvempty{padding:16px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:14px}
+#tabbar{display:flex!important;flex-wrap:wrap;gap:0!important}
+#tabbar button{flex:1 1 calc(100%/var(--tbk,5));max-width:none;min-width:0}
+body.kb #tabbar{display:none!important}
 </style>
 </head>
 <body>
@@ -919,7 +922,7 @@ body.vzv #hnav{display:flex}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='255';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='256';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1730,7 +1733,16 @@ function renderTop(){
   q.placeholder=ui.numMode?'Табельный №':'Фамилия или №';
   $('kb').textContent=ui.numMode?'abc':'123';
   Array.prototype.forEach.call(document.querySelectorAll('#tabbar button'),function(x){ if(x.dataset.v===ui.view||(x.dataset.v==='nar'&&(ui.view==='task'||ui.view==='nd'))) x.setAttribute('aria-current','page'); else x.removeAttribute('aria-current'); });
+  fitTabbar();
 }
+function fitTabbar(){
+  var tb=$('tabbar'); if(!tb) return;
+  var n=0; Array.prototype.forEach.call(tb.querySelectorAll('button'),function(x){ if(getComputedStyle(x).display!=='none') n++; });
+  if(!n) return;
+  var max=window.innerWidth<600?5:(window.innerWidth<1000?7:10), rows=Math.ceil(n/max), k=Math.ceil(n/rows);
+  tb.style.setProperty('--tbk',k);
+}
+window.addEventListener('resize',function(){ try{ fitTabbar(); }catch(e){} });
 function renderList(){
   var ppl=activePeople(), day=dayRec(ui.date), L=$('list');
   if(!hasPeople(root)||(!ppl.length&&!ui.q)){
