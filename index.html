@@ -945,7 +945,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='263';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='264';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1524,6 +1524,9 @@ var DT_UROLES=['tech','techu','prorab','brigu','perev'];
 function dtUsersLoad(){ if(dtUsers||dtUBusy||!syncOn()||role()!=='nach') return; dtUBusy=true;
   call({action:'users'}).then(function(j){ dtUBusy=false; dtUsers=(j.users||[]).filter(function(u){ return !u.off&&u.fio&&DT_UROLES.indexOf(u.role)>=0; }); if(ui.view==='board') renderX(); }).catch(function(){ dtUBusy=false; }); }
 var DT_TO_OLD={tech:'Техники',prorab:'Прорабы',brigu:'Бригадир',perev:'Переводчик'};
+/* ФИО вошедшего пользователя — как в «Пользователях» (sync.who содержит ещё и должность) */
+function dtMeFio(){ return String((auth&&auth.fio)||whoBase(sync.who)).trim(); }
+function dtMeKey(){ return fioKey(dtMeFio()); }
 function dtItems(d){ return bdItems(d).filter(function(x){ return x.kind==='dt'; }).sort(function(a,b){ return (a.t||0)-(b.t||0); }); }
 function dtOks(d,id){ return bdItems(d).filter(function(x){ return x.kind==='dtok'&&x.data&&x.data.tid===id; }); }
 /* кто принял задачу: отметки «Задачи приняты» (одна отметка — список задач) */
@@ -1531,9 +1534,9 @@ function dtAccs(d,id){ return bdItems(d).filter(function(x){ return x.kind==='dt
 function dtToTxt(to){ return (to||[]).map(function(k){ return DT_TO_OLD[k]||k; }).join(', '); }
 /* кому адресованы задачи для текущего пользователя */
 function dtMyKeys(){ var r=role(); if(isPerev()) return ['perev']; if(r==='tech'||r==='techu') return ['tech']; if(r==='prorab'||r==='brigu') return [r]; return []; }
-function dtForMe(t){ if(Array.isArray(t.data.users)&&t.data.users.length){ var me=fioKey(whoBase(sync.who)); return t.data.users.some(function(u){ return fioKey(u)===me; }); } var k=dtMyKeys(); return (t.data.to||[]).some(function(x){ return k.indexOf(x)>=0; }); }
+function dtForMe(t){ if(Array.isArray(t.data.users)&&t.data.users.length){ var me=dtMeKey(); return t.data.users.some(function(u){ return fioKey(u)===me; }); } var k=dtMyKeys(); return (t.data.to||[]).some(function(x){ return k.indexOf(x)>=0; }); }
 function dtToNames(t){ return Array.isArray(t.data.users)&&t.data.users.length?t.data.users.map(function(u){ return shortName(u); }).join(', '):dtToTxt(t.data.to); }
-function dtAccByMe(d,t){ var me=fioKey(whoBase(sync.who)); return dtAccs(d,t.id).some(function(o){ return fioKey((o.data||{}).fio||o.who)===me; }); }
+function dtAccByMe(d,t){ var me=dtMeKey(); return dtAccs(d,t.id).some(function(o){ return fioKey((o.data||{}).fio||o.who)===me; }); }
 function dtUnacc(d){ return dtItems(d).filter(function(t){ return dtForMe(t)&&!dtAccByMe(d,t); }); }
 /* в начале дня — только «Задачи на сегодня», пока не нажмут «Задачи приняты» */
 function dtGateOn(){ return !!auth&&dtMyKeys().length>0&&syncOn()&&dtUnacc(today()).length>0; }
@@ -1588,7 +1591,7 @@ function dtDel(id,d){ if(role()!=='nach') return; if(!confirm('Удалить з
 function dtAccept(el){
   var d=dtDate||today(), L=dtUnacc(d); if(!L.length) return;
   if(!syncOn()){ toast('Нет связи с сервером'); return; }
-  var me=whoBase(sync.who), it={kind:'dtacc',d:d,obj:'',id:('dtacc|'+Date.now().toString(36)+'|'+fioKey(me)).slice(0,60),data:{fio:me,rk:dtMyKeys()[0],tids:L.map(function(t){ return t.id; })}};
+  var me=dtMeFio(), it={kind:'dtacc',d:d,obj:'',id:('dtacc|'+Date.now().toString(36)+'|'+fioKey(me)).slice(0,60),data:{fio:me,rk:dtMyKeys()[0],tids:L.map(function(t){ return t.id; })}};
   if(el) el.disabled=true;
   bdPut(it).then(function(){ var c=bdCache[d]; if(c&&c.items) c.items.push({id:it.id,kind:'dtacc',d:d,obj:'',who:me,role:role(),data:it.data,t:Date.now()}); toast('Задачи приняты'); render(); bdFetch(d,true); })
     .catch(function(e){ if(el) el.disabled=false; toast('Не отправлено: '+((e&&e.message)||'нет связи')); });
@@ -1596,7 +1599,7 @@ function dtAccept(el){
 function dtRender(){
   var gate=document.body.classList.contains('dtgate'); if(gate) dtDate=today();
   var d=dtDate||today(), r0=role(); bdFetch(d,false); document.body.classList.add('vhdate'); var hn=$('hnav'); if(hn) hn.innerHTML=gate?hdateStatic(d):navDate('dtday',d);
-  var L=dtItems(d).filter(function(t){ return dtForMe(t)||r0==='nach'; }), un=dtUnacc(d), me=fioKey(whoBase(sync.who));
+  var L=dtItems(d).filter(function(t){ return dtForMe(t)||r0==='nach'; }), un=dtUnacc(d), me=dtMeKey();
   return '<h2 class="dh2">Задачи на '+esc(dmyLong(d))+'</h2>'+
     (gate?'<p class="note dtgnote">Сначала примите задачи на сегодня — после этого откроются остальные разделы.</p>':'')+
     (L.length?L.map(function(t,i){ var ok=dtOks(d,t.id), mine=ok.filter(function(o){ return fioKey(whoBase((o.data||{}).fio||o.who))===me; })[0], acc=dtAccByMe(d,t);
@@ -1632,7 +1635,7 @@ function dtSend(el){
   if(!syncOn()){ msg.textContent='Нет связи с сервером.'; return; }
   el.disabled=true; var c=dtCur, files=[], ch=Promise.resolve();
   fl.forEach(function(f){ ch=ch.then(function(){ return dtUpload(f,msg).then(function(x){ files.push(x); }); }); });
-  ch.then(function(){ msg.textContent='Отправляю отметку…'; var me=whoBase(sync.who);
+  ch.then(function(){ msg.textContent='Отправляю отметку…'; var me=dtMeFio();
     return bdPut({kind:'dtok',d:c.d,obj:'',id:('dtok|'+c.id.slice(3)+'|'+fioKey(me)).slice(0,60),data:{tid:c.id,fio:me,note:note,files:files}}); })
     .then(function(){ dtCur=null; closeSheet(); toast('Отмечено: задача выполнена'); bdFetch(c.d,true); })
     .catch(function(e){ el.disabled=false; msg.textContent='Не отправлено: '+((e&&e.message)||'нет связи'); });
