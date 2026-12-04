@@ -909,6 +909,13 @@ body.kb #tabbar{display:none!important}
 .dtgnote{font-weight:600}
 .shr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.shr small{display:block;color:var(--muted);font-size:12px}
 .shform{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin:6px 0}.shform .shg,.shform .tkiadd{grid-column:1/-1}.shg{display:flex;flex-wrap:wrap;gap:6px 16px}.shg label{display:flex;gap:6px;align-items:center}
+/* статус позиции заявки: квадратик ✓ / ✕ / ? */
+.zvr .zvd{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:3px;border:2px solid var(--line);background:transparent!important;margin-right:7px;vertical-align:-3px;font-size:12px;font-weight:900;line-height:1;box-sizing:border-box}
+.zvr .zvd::after{content:''}
+.zvr.k-ok .zvd{border-color:var(--work);color:var(--work)}.zvr.k-ok .zvd::after{content:'✓'}
+.zvr.k-no .zvd{border-color:var(--ab);color:var(--ab)}.zvr.k-no .zvd::after{content:'✕'}
+.zvr.k-part .zvd{border-color:#D9A92E;color:#D9A92E}.zvr.k-part .zvd::after{content:'?'}
+.zvr.k-cx .zvd{border-color:var(--off);color:var(--off)}.zvr.k-cx .zvd::after{content:'–'}
 </style>
 </head>
 <body>
@@ -955,7 +962,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='266';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='267';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
