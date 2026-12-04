@@ -870,6 +870,14 @@ body.vzv #hnav{display:flex}
 .zvr.k-no .zvdebt{color:var(--ab-t);font-weight:700}.zvr.k-part .zvdebt{color:var(--ul-t);font-weight:700}.zvr.k-ok .zvdebt{color:var(--work-t)}
 .zvr.k-cx{color:var(--muted)}.zvr.k-cx .zvp{text-decoration:line-through}
 .zvr .zvsub{display:block;font-size:12px;color:var(--muted);margin-top:1px;text-decoration:none}
+.zvr.zvclk{cursor:pointer}.zvr.zvclk:hover{background:var(--surface)}.zvr.zvclk:focus-visible{outline:2px solid var(--work);outline-offset:-2px}
+.zvr.zvclk>span:nth-child(3){text-decoration:underline dotted;text-underline-offset:3px}
+.zvhint{font-size:13px;color:var(--muted);margin:0 0 6px}
+.zvset .zvsp{font-weight:700;font-size:16px;margin:0 0 4px}.zvset .zvsz{font-size:13px;color:var(--muted);margin:0 0 10px}
+.zvset .zvsq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}.zvset .zvsq>div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.zvset .zvsq small{display:block;font-size:12px;color:var(--muted)}.zvset .zvsq b{font-size:17px}
+.zvset .zvin{display:flex;gap:8px;align-items:center}.zvset .zvin input{flex:1;min-width:0;font-size:18px;min-height:44px}.zvset .zvin span{color:var(--muted)}
+.zvset .zvqk{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.zvset .zvqk button{flex:1;min-width:120px;min-height:40px}
+.zvset .zverr{color:var(--ab-t);font-weight:600}
 .zvhd{position:sticky;top:0;background:var(--line);font-size:12px;font-weight:700;border-top:0;padding:8px 10px}
 .zvgr{padding:7px 10px;border-top:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;color:var(--muted)}
 .zvt2>.zvgr:first-of-type{border-top:0}
@@ -945,7 +953,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='264';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='265';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4581,7 +4589,7 @@ function renderX(){
 
 /* ------------------------------------------------------------- «Строительство»: заявки на поставку, вид «Таблица»
    Сам список ведётся в Google-таблице «Отчёт по заявкам на поставку». Сервер табеля читает её (ссылка хранится только на сервере)
-   и отдаёт вошедшим в приложение; здесь — только просмотр. Правки в таблице появляются в приложении в течение минуты. */
+   и отдаёт вошедшим в приложение. Начальник участка и техник могут отметить «Пришло» прямо отсюда (zset → скрипт таблицы). Правки в таблице появляются в приложении в течение минуты. */
 var ZV_KEY='tabel-zv-v1', zv={items:null,t:0,url:'',err:'',busy:false,debt:false,obj:'',dir:'',q:''};
 var ZV_DIRS=['ВК','ОВиК','КЖ','АР.Черновая','АР.Чистовая','АР.Фасады'];
 try{ var zvc=JSON.parse(localStorage.getItem(ZV_KEY)||'null'); if(zvc&&Array.isArray(zvc.items)){ zv.items=zvc.items; zv.t=Number(zvc.t)||0; zv.url=zvc.url||''; } if(zvc&&typeof zvc.obj==='string') zv.obj=zvc.obj; if(zvc&&typeof zvc.dir==='string') zv.dir=zvc.dir; }catch(e){}
@@ -4639,7 +4647,8 @@ function zvRowHtml(x){
   var k=zvKind(x), u=x.u?' '+esc(x.u):'';
   var debt=k==='cx'?'отм.':k==='ok'?'—':k==='nq'?'?':zvN(x.sh!=null?x.sh:(x.q-(Number(x.got)||0)));
   var sub=[]; if(x.code) sub.push('код '+esc(x.code)); if(x.place) sub.push('📍 '+esc(x.place)); if(x.pr) sub.push('приоритет '+esc(x.pr)); if(k==='nq') sub.push('не указано количество');
-  return '<div class="zvr k-'+k+'"><span class="zvp"><span class="zvd" aria-hidden="true"></span>'+esc(x.pos)+(sub.length?'<span class="zvsub">'+sub.join(' · ')+'</span>':'')+'</span>'+
+  var clk=zvCanSet()&&x.r?' zvclk" data-a="zvset" data-r="'+x.r+'" role="button" tabindex="0" aria-label="Отметить, сколько пришло: '+esc(x.pos)+'"':'"';
+  return '<div class="zvr k-'+k+clk+'><span class="zvp"><span class="zvd" aria-hidden="true"></span>'+esc(x.pos)+(sub.length?'<span class="zvsub">'+sub.join(' · ')+'</span>':'')+'</span>'+
     '<span>'+zvN(x.q)+(x.q!=null?u:'')+'</span><span>'+zvN(x.got)+'</span><span class="zvdebt">'+debt+'</span></div>';
 }
 function zvTableHtml(base){
@@ -4649,7 +4658,7 @@ function zvTableHtml(base){
   if(!list.length) return '<div class="zvempty">'+(zv.items.length?(zv.debt&&base.length?'Всё поставлено — долгов нет.':'Ничего не найдено. Выберите другой объект или измените поиск.'):'В таблице пока нет заявок.')+'</div>';
   var g={}, order=[];
   list.forEach(function(x){ var key=(x.z||'Без номера заявки')+'\u0001'+(zv.obj?'':(x.obj||''))+'\u0001'+(zv.dir?'':zvDirOf(x)); if(!g[key]){ g[key]=[]; order.push(key); } g[key].push(x); });
-  return '<div class="zvt2"><div class="zvr zvhd"><span>Позиция</span><span>Заказ</span><span>Пришло</span><span>Долг</span></div>'+
+  return (zvCanSet()?'<p class="zvhint">Нажмите на позицию, чтобы отметить, сколько пришло: количество запишется в Google-таблицу.</p>':'')+'<div class="zvt2"><div class="zvr zvhd"><span>Позиция</span><span>Заказ</span><span>Пришло</span><span>Долг</span></div>'+
     order.map(function(key){ var it=g[key], x=it[0], z=String(x.z||'Без номера заявки'); /* дата заявки — полностью, с годом (дд.мм.гггг) */
       var dn=zvDirOf(x), head=esc(z)+(zv.obj?'':' · '+esc(x.obj||'—'))+(zv.dir?'':' · '+(dn==='—'?'без направления':esc(dn)))+(x.note&&x.note!==dn?' · '+esc(x.note):'');
       return '<div class="zvgr">'+head+'</div>'+it.map(zvRowHtml).join(''); }).join('')+'</div>';
@@ -4708,7 +4717,56 @@ function zvClick(a,el){
   if(a==='zvdir'){ zv.dir=el.dataset.d||''; zv.obj=''; zvSave(); zvParts(); return; }
   if(a==='zvdebt'){ zv.debt=!zv.debt; zvParts(); return; }
   if(a==='zvr'){ zvFetch(true); return; }
+  if(a==='zvset'){ zvSetOpen(Number(el.dataset.r)); return; }
+  if(a==='zvall'){ var x=zvCur(); if(x&&x.q!=null){ $('zvgot').value=zvIn(x.q); zvSetSave(); } return; }
+  if(a==='zvclr'){ $('zvgot').value=''; zvSetSave(); return; }
+  if(a==='zvsave'){ zvSetSave(); return; }
 }
+/* ---- отметка «Пришло» из приложения (начальник участка и техник). Пишем общее количество в столбец «Поставлено» таблицы. */
+var zvSetR=0, zvSetBusy=false;
+function zvCanSet(){ var r=role(); return (r==='nach'||r==='tech')&&syncOn(); }
+function zvCur(){ return (zv.items||[]).filter(function(x){ return x.r===zvSetR; })[0]||null; }
+function zvIn(v){ return v==null||v===''?'':String(Math.round(Number(v)*1000)/1000).replace('.',','); }
+function zvSetOpen(r){
+  if(!zvCanSet()) return; zvSetR=r; var x=zvCur(); if(!x) return; zvSetBusy=false;
+  var u=x.u?esc(x.u):'', k=zvKind(x);
+  openSheet('Пришло',
+    '<div class="zvset"><p class="zvsp">'+esc(x.pos)+'</p>'+
+    '<p class="zvsz">'+esc(x.z||'Без номера заявки')+' · '+esc(x.obj||'—')+(x.dir?' · '+esc(x.dir):'')+(k==='cx'?' · <b>отменено / замена</b>':'')+'</p>'+
+    '<div class="zvsq"><div><small>Заказано</small><b>'+zvN(x.q)+'</b> '+u+'</div><div><small>Уже пришло</small><b>'+zvN(x.got)+'</b> '+(x.got!=null?u:'')+'</div></div>'+
+    '<div class="fld"><label for="zvgot">Пришло всего'+(u?', '+u:'')+'</label><div class="zvin"><input type="text" id="zvgot" inputmode="decimal" autocomplete="off" value="'+esc(zvIn(x.got))+'" placeholder="0">'+(u?'<span>'+u+'</span>':'')+'</div>'+
+    '<div class="zvqk">'+(x.q!=null?'<button type="button" data-a="zvall">Пришло всё: '+zvN(x.q)+(u?' '+u:'')+'</button>':'')+(x.got!=null?'<button type="button" data-a="zvclr">Не пришло (очистить)</button>':'')+'</div></div>'+
+    '<p class="note" id="zvmsg">Указывайте общее количество по позиции с учётом прошлых поставок. Оно запишется в столбец «Поставлено» Google-таблицы.</p>'+
+    '<div class="acts"><button class="primary" data-a="zvsave">Сохранить</button><button data-a="close">Отмена</button></div></div>');
+  var i=$('zvgot'); if(i&&!('ontouchstart' in window)){ i.focus(); i.select(); }
+}
+function zvSetMsg(t,bad){ var m=$('zvmsg'); if(m){ m.textContent=t; m.className='note'+(bad?' zverr':''); } }
+function zvSetSave(){
+  var x=zvCur(), i=$('zvgot'); if(!x||!i||zvSetBusy) return;
+  var raw=i.value.replace(/\s+/g,'').replace(',','.'), got;
+  if(raw===''){ got=''; } else { got=Number(raw); if(!isFinite(got)||got<0){ zvSetMsg('Введите число, например 12,5',true); i.focus(); return; } got=Math.round(got*1000)/1000; }
+  if(navigator.onLine===false){ zvSetMsg('Нет интернета: отметка не записана. Попробуйте, когда появится связь.',true); return; }
+  zvSetBusy=true; zvSetMsg('Записываю в таблицу…');
+  document.querySelectorAll('.zvset button').forEach(function(b){ b.disabled=true; });
+  call({action:'zset',r:x.r,z:x.z||'',pos:x.pos||'',got:got},30000).then(function(j){
+    zvSetBusy=false; x.got=j.got==null?null:Number(j.got); if(j.sh!==undefined) x.sh=j.sh; if(j.st!==undefined) x.st=j.st; if(j.r) x.r=j.r;
+    zvSave(); closeSheet(); if(ui.view==='zv') renderX();
+    toast(got===''?'Отметка «Пришло» очищена':'Записано в таблицу: пришло '+zvN(got)+(x.u?' '+x.u:''));
+  }).catch(function(e){
+    zvSetBusy=false; document.querySelectorAll('.zvset button').forEach(function(b){ b.disabled=false; });
+    var m=String(e&&e.message||'');
+    zvSetMsg(m==='forbidden'?'Отмечать «Пришло» могут только начальник участка и техник.':
+      m==='row_moved'?'Позиция не найдена в таблице: возможно, её изменили или удалили. Обновите список.':
+      m==='bad_value'?'Некорректное количество.':
+      m==='bad_action'?'Сервер ещё не умеет записывать отметки. Сообщите администратору.':
+      m==='bad_code'?'Вход устарел: войдите в приложение заново.':
+      'Не получилось записать (нет связи или таблица занята). Попробуйте ещё раз.',true);
+    if(m==='row_moved') zvFetch(true);
+  });
+}
+document.addEventListener('keydown',function(e){ var t=e.target; if(!t) return;
+  if((e.key==='Enter'||e.key===' ')&&t.classList&&t.classList.contains('zvclk')){ e.preventDefault(); t.click(); }
+  else if(e.key==='Enter'&&t.id==='zvgot'){ e.preventDefault(); zvSetSave(); } });
 document.addEventListener('input',function(e){ var t=e.target; if(t&&t.id==='zvq'){ zv.q=t.value; clearTimeout(zv.qt); zv.qt=setTimeout(zvParts,200); } },true);
 /* --- бригада (бригадир) --- */
 function myBrigId(d){ return 'brig|'+d+'|'+nameKey(sync.who).slice(0,30); }
