@@ -907,6 +907,8 @@ body.kb #tabbar{display:none!important}
 .dtc.acc{border-color:var(--work);background:var(--work-bg)}
 .dtaccb{width:100%;min-height:52px;margin-top:10px;font-size:17px}
 .dtgnote{font-weight:600}
+.shr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.shr small{display:block;color:var(--muted);font-size:12px}
+.shform{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin:6px 0}.shform .shg,.shform .tkiadd{grid-column:1/-1}.shg{display:flex;flex-wrap:wrap;gap:6px 16px}.shg label{display:flex;gap:6px;align-items:center}
 </style>
 </head>
 <body>
@@ -953,7 +955,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='265';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='266';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1009,7 +1011,11 @@ var SCHED_CAL={g1:{'2026-10':'ВВВВВВ8П9999999В9999999999999В9','2026-11
 ['1','2','3','4','5'].forEach(function(k){ if(SCHED_CAL['g'+k]) SCHED_CAL['n'+k]=SCHED_CAL['g'+k]; });
 /* нерабочие праздничные дни для всех графиков без своего календаря (табель РФ и др.) */
 var HOL_ALL={'2026-10-08':1};
-function planCode(p,ds){ var c=SCHED_CAL[p.sched], s=c&&c[ds.slice(0,7)]; if(!s) return p.sched&&HOL_ALL[ds]?'П':''; return s.charAt(Number(ds.slice(8,10))-1)||''; }
+/* перенос выходных всего участка («Исходные данные»): день from — рабочий, день to — выходной; группы графиков 52, 61, 24 */
+function shGroup(id){ return id==='std'||id==='nstd'?'52':id==='w61'||id==='nw61'?'61':/^[gn][1-5]$/.test(id||'')?'24':''; }
+function shiftCode(p,ds){ var L=typeof SRC!=='undefined'&&SRC&&Array.isArray(SRC.shifts)?SRC.shifts:null; if(!L||!p.sched) return ''; var g=shGroup(p.sched), out='';
+  L.forEach(function(x){ if(x&&Array.isArray(x.g)&&x.g.indexOf(g)>=0){ if(x.from===ds) out='Р'; else if(x.to===ds) out='В'; } }); return out; }
+function planCode(p,ds){ var sc=shiftCode(p,ds); if(sc) return sc; var c=SCHED_CAL[p.sched], s=c&&c[ds.slice(0,7)]; if(!s) return p.sched&&HOL_ALL[ds]?'П':''; return s.charAt(Number(ds.slice(8,10))-1)||''; }
 function planHol(p,ds){ return planCode(p,ds)==='П'; }
 function planHours(p,ds){ var c=planCode(p,ds); return /^\d$/.test(c)?Number(c):0; }
 /* часы для «Пришёл»: по графику человека (дневной и ночной — одинаково), иначе — часы по умолчанию табеля */
@@ -1160,7 +1166,7 @@ function canDay(show){ if(dayEditOk()) return true; if(show) toast(dayDenyText()
 function canPeople(show){ var r=role(); if(r==='nach'||r==='tech'||isPro(r)) return true; if(show) toast('Изменять список людей нельзя'); return false; }
 var DAY_A={set:1,hstep:1,hset:1,undo:1,go:1,scan:1,fill:1,fillok:1};
 var PEOPLE_A={padd:1,pbulk:1,pbulkok:1,pdel:1,pdelarch:1,pdelall:1,pdelok:1,pedit:1,psave:1,parch:1,imp:1,'import':1,pwgo:1,pwsheet:1,defh:1};
-var ADMIN_A={srcopen:1,srcsave:1,srcadd:1,srcdel:1,prop:1,prok:1,ssave:1,slink:1,lshare:1,lcopy:1,spl:1,splok:1,smonth:1,soff:1,soffok:1};
+var ADMIN_A={srcshadd:1,srcopen:1,srcsave:1,srcadd:1,srcdel:1,prop:1,prok:1,ssave:1,slink:1,lshare:1,lcopy:1,spl:1,splok:1,smonth:1,soff:1,soffok:1};
 var MONT_A={dtacc:1,dtok:1,dtsend:1,dtview:1,ktugo:1,dtday:1,extadd:1,brgpk:1,tmday:1,ktusave:1,tkrep:1,tkall:1,xdpick:1,xdshift:1,xdtoday:1,tkack:1,brgsend:1,brgpick:1,brgpickadd:1,tkdone:1,tkdoneedit:1,tkday:1,book:1,view:1,mnav:1,mday:1,msort:1,msortx:1,mfile:1,mfget:1,mfshare:1,mfull:1,mexp:1,mexport:1,close:1,menu:1,snow:1,install:1,doinstall:1,month:1,mshift:1};
 function roleClick(a,el){
   var r=role(); if(!r) return false;
@@ -3417,8 +3423,8 @@ function srcName(code){ var o=srcObjs().filter(function(x){ return x.code===code
 function srcWorks(code){ var w=SRC.works||{}; return (w[code]||[]).concat(w['*']||[]).filter(function(x){ return x&&x.t; }); }
 function srcLoad(force){ if(!syncOn()||srcBusy) return; if(!force&&Date.now()-srcAt<120000) return; srcAt=Date.now(); srcBusy=true;
   call({action:'srcget'}).then(function(j){ srcBusy=false; var s=(j&&j.src)||{}; if(JSON.stringify(s)===JSON.stringify(SRC)) return; SRC=s; try{ localStorage.setItem(SRC_KEY,JSON.stringify(SRC)); }catch(e){} srcApply();
-    if(srcD) return; if(typeof isXv==='function'&&isXv()) renderX(); else if(ui.view==='nd') renderNd(); }).catch(function(){ srcBusy=false; }); }
-function srcOpen(){ srcD=JSON.parse(JSON.stringify({objs:srcObjs(),works:SRC.works||{}})); srcWO='*'; srcRender(); srcLoad(true); }
+    if(srcD) return; render(); }).catch(function(){ srcBusy=false; }); }
+function srcOpen(){ srcD=JSON.parse(JSON.stringify({objs:srcObjs(),works:SRC.works||{},shifts:Array.isArray(SRC.shifts)?SRC.shifts:[]})); srcD.sh={from:'',to:'',g:{'52':1,'61':1}}; srcWO='*'; srcRender(); srcLoad(true); }
 function srcRender(){ if(!srcD) return;
   var ob=srcD.objs, wl=(srcD.works[srcWO]=srcD.works[srcWO]||[]), UN=typeof TK_UNITS!=='undefined'?TK_UNITS:['','м³','т','м²','м','п.м.','шт','компл.'];
   openSheet('Исходные данные',
@@ -3434,14 +3440,30 @@ function srcRender(){ if(!srcD) return;
       '<select data-src="w|'+i+'|u" aria-label="Единица">'+UN.map(function(u){ return '<option value="'+u+'"'+(u===(w.u||'')?' selected':'')+'>'+(u||'—')+'</option>'; }).join('')+'</select>'+
       '<button class="sgdel" data-a="srcdel" data-g="w" data-i="'+i+'" aria-label="Убрать">✕</button></div>'; }).join(''):'<p class="note">Пока пусто — прорабы вписывают работы вручную.</p>')+'</div>'+
     '<button class="tkiadd" data-a="srcadd" data-g="w">+ Добавить вид работ</button>'+
-    '<p class="note">Если для объекта задан список видов работ, прораб в наряд-задании выбирает работу из списка, единица подставляется сама. Виды «для всех объектов» добавляются к каждому объекту.</p>'+
+    '<p class="note">Если для объекта задан список видов работ, прораб в наряд-задании выбирает работу из списка, единица подставляется сама. Виды «для всех объектов» добавляются к каждому объекту.</p>'+srcShiftsHtml()+
     '<div class="acts"><button class="primary" data-a="srcsave">Сохранить</button><button data-a="close">Закрыть</button></div></div>');
 }
+var SH_G=[['52','5/2'],['61','6/1'],['24','24/6 (№1–5)']];
+function shTxt(x){ return 'Выходной '+dmyLong(x.from)+' → '+dmyLong(x.to)+' · '+SH_G.filter(function(g){ return (x.g||[]).indexOf(g[0])>=0; }).map(function(g){ return g[1]; }).join(', '); }
+function srcShiftsHtml(){ var L=srcD.shifts||[], s=srcD.sh||{g:{}};
+  return '<h3 class="dh3">Перенос выходных дней участка</h3>'+
+    '<div class="srcl">'+(L.length?L.map(function(x,i){ return '<div class="srcr shr"><span><b>'+(i+1)+'.</b> '+esc(shTxt(x))+'<small>'+esc(dmyLong(x.from))+' — рабочий день, '+esc(dmyLong(x.to))+' — выходной</small></span><button class="sgdel" data-a="srcdel" data-g="s" data-i="'+i+'" aria-label="Убрать перенос">✕</button></div>'; }).join(''):'<p class="note">Переносов нет.</p>')+'</div>'+
+    '<div class="shform"><div class="fld"><label for="src_sf">Выходной день (станет рабочим)</label><input type="date" id="src_sf" value="'+esc(s.from||'')+'"></div>'+
+    '<div class="fld"><label for="src_st">Перенести на (станет выходным)</label><input type="date" id="src_st" value="'+esc(s.to||'')+'"></div>'+
+    '<div class="shg">'+SH_G.map(function(g){ return '<label><input type="checkbox" data-shg="'+g[0]+'"'+(s.g[g[0]]?' checked':'')+'> '+g[1]+'</label>'; }).join('')+'</div>'+
+    '<button class="tkiadd" data-a="srcshadd">+ Добавить перенос</button></div>'+
+    '<p class="note">Перенос действует для всех людей с отмеченными графиками: в табеле, явке, «Отметить по графику», служебных записках и сверке. Сохраняется кнопкой «Сохранить».</p>'; }
+function srcShAdd(){ var s=srcD.sh, g=Object.keys(s.g).filter(function(k){ return s.g[k]; });
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s.from||'')||!/^\d{4}-\d{2}-\d{2}$/.test(s.to||'')){ toast('Укажите обе даты'); return; }
+  if(s.from===s.to){ toast('Даты должны различаться'); return; }
+  if(!g.length){ toast('Отметьте графики'); return; }
+  srcD.shifts.push({from:s.from,to:s.to,g:g}); srcD.sh={from:'',to:'',g:s.g}; srcRender(); toast('Перенос добавлен — нажмите «Сохранить»'); }
+document.addEventListener('change',function(e){ var t=e.target; if(!srcD||!t||!srcD.sh) return; if(t.id==='src_sf') srcD.sh.from=t.value; else if(t.id==='src_st') srcD.sh.to=t.value; else if(t.dataset&&t.dataset.shg){ if(t.checked) srcD.sh.g[t.dataset.shg]=1; else delete srcD.sh.g[t.dataset.shg]; } },true);
 function srcSave(){ if(!srcD) return; if(!syncOn()){ toast('Нет связи с сервером'); return; }
   var seen={}, objs=srcD.objs.map(function(o){ return {code:String(o.code||'').trim().toUpperCase(),name:String(o.name||'').trim(),on:o.on===0?0:1}; }).filter(function(o){ if(!o.code||seen[o.code]) return false; seen[o.code]=1; return true; });
   if(!objs.some(function(o){ return o.on; })){ toast('Нужен хотя бы один объект «в работе»'); return; }
   var works={}; Object.keys(srcD.works).forEach(function(k){ var L=(srcD.works[k]||[]).map(function(w){ return {t:String(w.t||'').trim(),u:String(w.u||'')}; }).filter(function(w){ return w.t; }); if(L.length&&(k==='*'||seen[k])) works[k]=L; });
-  var data={objs:objs,works:works};
+  var data={objs:objs,works:works,shifts:(srcD.shifts||[]).map(function(x){ return {from:x.from,to:x.to,g:x.g}; })};
   call({action:'srcset',src:data}).then(function(j){ SRC=(j&&j.src)||data; try{ localStorage.setItem(SRC_KEY,JSON.stringify(SRC)); }catch(e){} srcApply(); srcD=null; closeSheet(); toast('Исходные данные сохранены'); render(); })
     .catch(function(e){ toast('Не сохранено: '+((e&&e.message)||'')); });
 }
@@ -4236,7 +4258,8 @@ document.addEventListener('click',function(e){
     case 'srcopen': srcOpen(); break;
     case 'srcsave': srcSave(); break;
     case 'srcadd': if(srcD){ if(el.dataset.g==='o') srcD.objs.push({code:'',name:'',on:1}); else (srcD.works[srcWO]=srcD.works[srcWO]||[]).push({t:'',u:''}); srcRender(); var ins=document.querySelectorAll(el.dataset.g==='o'?'.srco input[data-src$="|code"]':'.srcwk input'); if(ins.length) ins[ins.length-1].focus(); } break;
-    case 'srcdel': if(srcD){ var sl=el.dataset.g==='o'?srcD.objs:srcD.works[srcWO]; if(sl) sl.splice(Number(el.dataset.i),1); srcRender(); } break;
+    case 'srcshadd': if(srcD) srcShAdd(); break;
+    case 'srcdel': if(srcD){ var sl=el.dataset.g==='o'?srcD.objs:el.dataset.g==='s'?srcD.shifts:srcD.works[srcWO]; if(sl) sl.splice(Number(el.dataset.i),1); srcRender(); } break;
     case 'ktugo': tmDate=ktuDay(today()); (tmTeams||[]).forEach(function(t){ if(teamLeads(t).some(function(n){ return fioKey(n)===fioKey(whoBase(sync.who)); })) bdMemOpen['tm|'+fioKey(t.lead)]=true; }); setView('teams'); if(ui.view==='teams') renderX(); break;
     case 'tmedit': teamForm(el.dataset.id||''); break;
     case 'tmback': renderTeamsList(); break;
