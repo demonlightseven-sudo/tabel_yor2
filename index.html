@@ -963,7 +963,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='269';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='270';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4957,26 +4957,35 @@ function brgPickToggle(f,v,force){
   if(i>=0&&!force) sel.splice(i,1); else if(i<0) sel.push(v);
   o[f]=sel; brgSave(o); renderX();
 }
+/* отказ при подаче численности — в журнал действий (без связи — копится и уходит позже) */
+var CLOG_KEY='tabel-clog-q';
+function clogSend(text){ var q=[]; try{ q=JSON.parse(localStorage.getItem(CLOG_KEY)||'[]')||[]; }catch(e){ q=[]; }
+  q.push({t:Date.now(),text:String(text).slice(0,1400)}); q=q.slice(-20); try{ localStorage.setItem(CLOG_KEY,JSON.stringify(q)); }catch(e){} clogFlush(); }
+function clogFlush(){ if(!syncOn()||clogFlush.busy) return; var q=[]; try{ q=JSON.parse(localStorage.getItem(CLOG_KEY)||'[]')||[]; }catch(e){ return; } if(!q.length) return;
+  var it=q[0], tm=new Date(it.t); clogFlush.busy=true;
+  call({action:'clog',text:(Date.now()-it.t>120000?'['+pad(tm.getDate())+'.'+pad(tm.getMonth()+1)+' '+pad(tm.getHours())+':'+pad(tm.getMinutes())+'] ':'')+it.text}).then(function(){ clogFlush.busy=false; var q2=[]; try{ q2=JSON.parse(localStorage.getItem(CLOG_KEY)||'[]')||[]; }catch(e){} q2=q2.filter(function(x){ return !(x.t===it.t&&x.text===it.text); }); try{ localStorage.setItem(CLOG_KEY,JSON.stringify(q2)); }catch(e){} if(q2.length) setTimeout(clogFlush,500); },function(){ clogFlush.busy=false; }); }
+setInterval(function(){ if(!document.hidden) clogFlush(); },60000);
 function brgSend(){
   var o=brgSt(), d=today(), msg=$('brg_msg');
+  var fail=function(t){ msg.textContent=t; clogSend('Численность не подана: «'+t+'» · объект '+($('brg_obj')?$('brg_obj').value:'')+' · введено: '+String($('brg_nums')?$('brg_nums').value:'').replace(/\s+/g,' ').trim().slice(0,300)+(o.lnum?' · свой № '+o.lnum:'')); };
   o.obj=$('brg_obj').value; o.nums=$('brg_nums').value; o.lnum=$('brg_lnum').value.trim(); brgSave(o);
-  var nums=parseNums(o.nums); if(!nums.length){ msg.textContent='Введите табельные номера.'; return; }
+  var nums=parseNums(o.nums); if(!nums.length){ fail('Введите табельные номера.'); return; }
   var booksOk=root.books.rf.people.length>0&&root.books.are.people.length>0;   // на телефоне есть оба списка — можно проверять
   if(booksOk){
     var bad=nums.concat(o.lnum?[o.lnum]:[]).filter(function(n){ return !anyPersons(n).some(function(x){ return !firedOn(x.p,d); }); });
-    if(bad.length){ msg.textContent='Табельного № '+bad.join(', ')+' нет на участке. Проверьте правильность ввода табельного номера — численность не подана.'; var ta=$('brg_nums'); if(ta) ta.focus(); return; }
+    if(bad.length){ fail('Табельного № '+bad.join(', ')+' нет на участке. Проверьте правильность ввода табельного номера — численность не подана.'); var ta=$('brg_nums'); if(ta) ta.focus(); return; }
   }
   var mineP=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0], pk0=o.pk||((mineP&&mineP.data&&mineP.data.pk)||{});
-  var dups=brgDups(nums,pk0); if(dups.length){ msg.textContent='Одинаковый табельный № '+dups.join(', ')+' — выберите в списке выше, кого из рабочих взять в бригаду.'; return; }
-  if(bdRaw(d).some(function(x){ return x.kind==='brig'&&x.id===myBrigId(d)&&x.data&&x.data.into; })){ msg.textContent='Ваша бригада включена в другую бригаду — численность подаёт её бригадир.'; return; }
+  var dups=brgDups(nums,pk0); if(dups.length){ fail('Одинаковый табельный № '+dups.join(', ')+' — выберите в списке выше, кого из рабочих взять в бригаду.'); return; }
+  if(bdRaw(d).some(function(x){ return x.kind==='brig'&&x.id===myBrigId(d)&&x.data&&x.data.into; })){ fail('Ваша бригада включена в другую бригаду — численность подаёт её бригадир.'); return; }
   var mnums=(mineP&&mineP.data&&Array.isArray(mineP.data.mnums))?mineP.data.mnums:[], hv=numSet(nums); mnums.forEach(function(n){ if(!hv[normNum(n)]){ hv[normNum(n)]=1; nums.push(String(n)); } });
   var pk={}; nums.forEach(function(n){ var k=normNum(n); if(anyPersons(n).length>1&&pk0[k]) pk[k]=pk0[k]; });
-  if(!sync.who){ msg.textContent='Укажите фамилию: Меню → выйти и войти снова.'; return; }
-  if(!syncOn()){ msg.textContent='Нет связи с сервером.'; return; }
+  if(!sync.who){ fail('Укажите фамилию: Меню → выйти и войти снова.'); return; }
+  if(!syncOn()){ fail('Нет связи с сервером.'); return; }
   msg.textContent='Отправляю…';
   var mine0=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0];
   bdPut({kind:'brig',d:d,obj:o.obj,id:myBrigId(d),data:{lead:sync.who,lnum:o.lnum,nums:nums,pk:pk,mnums:mnums,mergedB:(mineP&&mineP.data&&mineP.data.mergedB)||[],tech:brgSel('tech',o,mine0),doc:brgSel('doc',o,mine0),tid:myTasks(d).map(function(t){ return t.id; })}}).then(function(){ toast('Численность бригады подана'); bdFetch(d,true); })
-    .catch(function(e){ msg.textContent='Не отправлено: '+((e&&e.message)||'ошибка'); });
+    .catch(function(e){ fail('Не отправлено: '+((e&&e.message)||'ошибка')); });
 }
 /* --- наряд-задание: прораб выдаёт конкретному бригадиру, по умолчанию на завтра --- */
 /* подтверждение «Наряд-задание получил» */
@@ -5006,7 +5015,7 @@ function tkDoneSave(el){
 document.addEventListener('input',function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.tkn) tkNotes[t.dataset.tkn]=t.value; if(t&&t.id==='logq'){ clearTimeout(logQT); logQT=setTimeout(function(){ logState={list:[],q:t.value.trim(),more:true,busy:false}; logLoad(); },400); } },true);
 /* журнал изменений (только начальник участка и техник-помощник) */
 var logState={list:[],q:'',more:true,busy:false}, logQT=null;
-var LOG_A={push:'Отметки',addp:'Люди',purge:'Убраны из списка',people:'Список людей',clear:'Очистка',ndadd:'Наряд-допуск',nddel:'Удаление наряда',bput:'Доска',bdel:'Удаление',memocfg:'Настройки',ndcfg:'Настройки наряда'};
+var LOG_A={clog:'⚠ Отказ на телефоне',push:'Отметки',addp:'Люди',purge:'Убраны из списка',people:'Список людей',clear:'Очистка',ndadd:'Наряд-допуск',nddel:'Удаление наряда',bput:'Доска',bdel:'Удаление',memocfg:'Настройки',ndcfg:'Настройки наряда'};
 /* ----- пользователи: начальник участка и техник меняют ФИО, должность, пароль ----- */
 var usersList=[];
 function sheetUsers(){
