@@ -918,6 +918,13 @@ body.kb #tabbar{display:none!important}
 .zvr.k-part .zvd{border-color:#D9A92E;color:#D9A92E}.zvr.k-part .zvd::after{content:'?'}
 .zvr.k-cx .zvd{border-color:var(--off);color:var(--off)}.zvr.k-cx .zvd::after{content:'–'}
 .zvr .zvp{position:relative;padding-left:24px}.zvr .zvd{position:absolute;left:0;top:50%;transform:translateY(-50%);margin:0}
+.zvimpb{width:100%;margin:2px 0 8px}
+.zil{display:grid;gap:4px;max-height:55vh;overflow-y:auto;margin:6px 0}
+.zir{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:start;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.zir small{display:block;color:var(--muted);font-size:12px}.zir .zwn{color:#a87a00}
+.zir.zw{border-color:#D9A92E}
+.zin{text-align:right;font-weight:700;white-space:nowrap;color:var(--work-t)}
+.zid{margin:6px 0;font-size:13px}.zid div{padding:2px 0}
 </style>
 </head>
 <body>
@@ -964,7 +971,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='271';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='272';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4728,6 +4735,7 @@ function zvRender(){
     '<div class="zvobjs" id="zvobjs" role="group" aria-label="Объект">'+zvObjsHtml()+'</div>'+
     '<div class="zvflt"><input type="search" id="zvq" placeholder="Поиск: позиция или № заявки" value="'+esc(zv.q)+'" aria-label="Поиск по заявкам" autocomplete="off">'+
     '<button type="button" id="zvdebt" data-a="zvdebt" aria-pressed="'+zv.debt+'">Только остаток</button></div>'+
+    (zvCanSet()?'<button type="button" class="zvimpb" data-a="zvimp">📥 Загрузить файл «Оприходовано» из 1С</button>':'')+
     '<div class="zvsum" id="zvsum">'+zvSumHtml(base)+'</div>'+
     '<div id="zvl">'+zvTableHtml(base)+'</div></div>';
 }
@@ -4749,6 +4757,8 @@ function zvClick(a,el){
   if(a==='zvdir'){ zv.dir=el.dataset.d||''; zv.obj=''; zvSave(); zvParts(); return; }
   if(a==='zvdebt'){ zv.debt=!zv.debt; zvParts(); return; }
   if(a==='zvr'){ zvFetch(true); return; }
+  if(a==='zvimp'){ zvImpPick(); return; }
+  if(a==='zvimpgo'){ zvImpGo(el); return; }
   if(a==='zvset'){ zvSetOpen(Number(el.dataset.r)); return; }
   if(a==='zvall'){ var x=zvCur(); if(x&&x.q!=null){ $('zvgot').value=zvIn(x.q); zvSetSave(); } return; }
   if(a==='zvclr'){ $('zvgot').value=''; zvSetSave(); return; }
@@ -4776,6 +4786,65 @@ function zvSetOpen(r){
   var i=$('zvgot'); if(i&&!('ontouchstart' in window)){ i.focus(); i.select(); }
 }
 function zvSetMsg(t,bad){ var m=$('zvmsg'); if(m){ m.textContent=t; m.className='note'+(bad?' zverr':''); } }
+/* ---- загрузка файла «Оприходовано» из 1С: поступившее количество прибавляется к «Пришло» (столбец «Поставлено») */
+var zvImp=null;
+function zvNormPos(s){ return String(s==null?'':s).toLowerCase().replace(/ё/g,'е').replace(/[×х]/g,'x').replace(/[«»"“”'`]/g,'').replace(/\s+/g,' ').trim(); }
+function zvZno(s){ var m=/\d{4}-\d{6}/.exec(String(s||'')); return m?m[0]:''; }
+function zvTok(s){ return zvNormPos(s).split(/[^a-zа-я0-9.,\/]+/).filter(Boolean); }
+function zvSim(a,b){ var A={},B={},n=0; zvTok(a).forEach(function(t){ A[t]=1; }); zvTok(b).forEach(function(t){ B[t]=1; }); Object.keys(A).forEach(function(t){ if(B[t]) n++; }); var u=Object.keys(A).length+Object.keys(B).length-n; return u?n/u:0; }
+function zvUnit(s){ s=zvNormPos(s).replace(/\.$/,''); return {'литр':'л','литры':'л','л':'л','м²':'м2','м³':'м3','п.м':'м','пм':'м','компл':'компл'}[s]||s; }
+function zvXDate(v){ var n=Number(v); if(isFinite(n)&&n>20000&&n<80000){ var d=new Date(Date.UTC(1899,11,30)+Math.round(n)*86400000); return pad(d.getUTCDate())+'.'+pad(d.getUTCMonth()+1)+'.'+d.getUTCFullYear(); } return String(v||'').trim(); }
+function zvImpPick(){ var i=document.createElement('input'); i.type='file'; i.accept='.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; i.onchange=function(){ var f=i.files&&i.files[0]; if(f) zvImpRead(f); }; i.click(); }
+function zvImpRead(f){
+  if(!zv.items){ toast('Сначала дождитесь загрузки заявок'); return; }
+  toast('Читаю файл…');
+  f.arrayBuffer().then(xlsxRows).then(function(rows){
+    var hi=-1, H=[];
+    for(var i=0;i<Math.min(rows.length,25);i++){ var r=(rows[i]||[]).map(function(x){ return zvNormPos(x); }); if(r.some(function(x){ return x&&x.indexOf('номенклатура')===0; })&&r.some(function(x){ return x&&x.indexOf('количество')===0; })){ hi=i; H=r; break; } }
+    if(hi<0) throw new Error('не нашёл колонки «Номенклатура» и «Количество»');
+    var col=function(n){ for(var k=0;k<H.length;k++) if(H[k]&&H[k].indexOf(n)===0) return k; return -1; };
+    var cN=col('номенклатура'), cQ=col('количество'), cU=col('ед'), cZ=col('док'), cD=col('дата');
+    if(cZ<0) throw new Error('не нашёл колонку «Док. потребности» (номер ЗнВП)');
+    var lines=[], occ={};
+    for(var j=hi+1;j<rows.length;j++){ var w=rows[j]||[], nm=String(w[cN]||'').trim(); if(!nm) continue;
+      var q=Number(String(w[cQ]||'').replace(/\s/g,'').replace(',','.')); if(!(q>0)) continue;
+      var zn=zvZno(w[cZ]), d=cD>=0?zvXDate(w[cD]):'', u=cU>=0?String(w[cU]||'').trim():'';
+      var base=[zn,zvNormPos(nm),q,zvUnit(u),d].join('|'); occ[base]=(occ[base]||0)+1;
+      lines.push({nm:nm,q:Math.round(q*1000)/1000,u:u,zn:zn,d:d,key:('opr|'+base+'|'+occ[base]).slice(0,290)}); }
+    if(!lines.length) throw new Error('в файле нет строк с количеством');
+    lines.forEach(function(L){ var cand=(zv.items||[]).filter(function(x){ return x.r&&zvZno(x.z)===L.zn; });
+      if(!L.zn||!cand.length){ L.st='nz'; return; }
+      var ex=cand.filter(function(x){ return zvNormPos(x.pos)===zvNormPos(L.nm); })[0], how='ok';
+      if(!ex){ var best=null, bs=0, sc=0; cand.forEach(function(x){ var s=zvSim(x.pos,L.nm); if(s>bs){ sc=bs; bs=s; best=x; } else if(s>sc) sc=s; }); if(best&&bs>=0.6&&bs-sc>=0.1){ ex=best; how='sim'; } }
+      if(!ex){ L.st='nm'; return; }
+      L.x=ex; L.st=how; if(zvUnit(ex.u)&&zvUnit(L.u)&&zvUnit(ex.u)!==zvUnit(L.u)) L.st='unit';
+      L.on=L.st!=='unit'; });
+    zvImp={name:f.name,lines:lines};
+    var keys=lines.filter(function(L){ return L.x; }).map(function(L){ return {key:L.key,r:L.x.r,z:L.x.z,pos:L.x.pos,add:L.q}; });
+    return (keys.length?call({action:'zadd',dry:1,items:keys},30000):Promise.resolve({seen:[]})).then(function(j){ var S={}; (j.seen||[]).forEach(function(k){ S[k]=1; }); lines.forEach(function(L){ if(S[L.key]){ L.seen=1; L.on=false; } }); zvImpShow(); });
+  }).catch(function(e){ toast('Файл не прочитан: '+((e&&e.message)||'ошибка')); });
+}
+function zvImpShow(){ if(!zvImp) return; var L=zvImp.lines;
+  var go=L.filter(function(x){ return x.x&&!x.seen; }), seen=L.filter(function(x){ return x.seen; }), nm=L.filter(function(x){ return x.st==='nm'; }), nz=L.filter(function(x){ return x.st==='nz'; });
+  var row=function(x){ var y=x.x, after=(Number(y.got)||0)+x.q; return '<label class="zir'+(x.st==='ok'?'':' zw')+'"><input type="checkbox" data-zi="'+L.indexOf(x)+'"'+(x.on?' checked':'')+'><span><b>'+esc(y.pos)+'</b><small>'+esc(y.z||'')+(y.obj?' · '+esc(y.obj):'')+(x.d?' · поступило '+esc(x.d):'')+'</small>'+(x.st==='sim'?'<small class="zwn">В файле названо иначе: '+esc(x.nm)+' — проверьте</small>':'')+(x.st==='unit'?'<small class="zwn">Ед. изм. разные: в файле «'+esc(x.u)+'», в заявке «'+esc(y.u)+'» — проверьте</small>':'')+'</span><span class="zin">+'+zvN(x.q)+(y.u?' '+esc(y.u):'')+'<small>будет '+zvN(after)+' из '+zvN(y.q)+'</small></span></label>'; };
+  var n=go.filter(function(x){ return x.on; }).length, lst=function(t,a,f){ return a.length?'<details class="zid"><summary>'+t+' ('+a.length+')</summary>'+a.map(f).join('')+'</details>':''; };
+  openSheet('Оприходовано из 1С',
+    '<div class="zimp"><p class="note"><b>'+esc(zvImp.name)+'</b>: строк '+L.length+'. Найдено в заявках: <b>'+go.length+'</b>'+(seen.length?' · уже загружались: '+seen.length:'')+'. Количество прибавится к «Пришло» в Google-таблице. Жёлтые строки проверьте.</p>'+
+    (go.length?'<div class="zil">'+go.map(row).join('')+'</div>':'<p class="note">Новых поступлений по вашим заявкам в файле нет.</p>')+
+    lst('Позиции не найдены в заявке',nm,function(x){ return '<div>'+esc(x.nm)+' — '+zvN(x.q)+' '+esc(x.u)+' <small>ЗнВП '+esc(x.zn)+'</small></div>'; })+
+    lst('Уже загружались раньше',seen,function(x){ return '<div>'+esc(x.nm)+' — '+zvN(x.q)+' '+esc(x.u)+'</div>'; })+
+    lst('ЗнВП нет в таблице заявок',nz,function(x){ return '<div>'+esc(x.nm)+' — '+zvN(x.q)+' '+esc(x.u)+' <small>'+(x.zn?'ЗнВП '+esc(x.zn):'без ЗнВП')+'</small></div>'; })+
+    '<p class="note" id="zimsg"></p><div class="acts"><button class="primary" data-a="zvimpgo"'+(n?'':' disabled')+'>Отметить поступление ('+n+')</button><button data-a="close">Отмена</button></div></div>');
+}
+document.addEventListener('change',function(e){ var t=e.target; if(!(t&&t.dataset&&t.dataset.zi!=null&&zvImp)) return; var L=zvImp.lines[Number(t.dataset.zi)]; if(L) L.on=t.checked;
+  var b=document.querySelector('[data-a=zvimpgo]'); if(b){ var n=zvImp.lines.filter(function(x){ return x.x&&!x.seen&&x.on; }).length; b.textContent='Отметить поступление ('+n+')'; b.disabled=!n; } },true);
+function zvImpGo(el){ if(!zvImp) return; var L=zvImp.lines.filter(function(x){ return x.x&&!x.seen&&x.on; }); if(!L.length) return;
+  var m=$('zimsg'); el.disabled=true; if(m) m.textContent='Записываю в таблицу… ('+L.length+' поз.)';
+  call({action:'zadd',items:L.map(function(x){ return {key:x.key,r:x.x.r,z:x.x.z,pos:x.x.pos,add:x.q,src:zvImp.name}; })},90000).then(function(j){
+    var ok=(j.items||[]).filter(function(x){ return x.ok; }).length, bad=(j.items||[]).filter(function(x){ return !x.ok; }).length;
+    zvImp=null; closeSheet(); toast('Отмечено поступление: '+ok+' поз.'+(bad?' · не записано: '+bad:'')+((j.seen||[]).length?' · уже были: '+j.seen.length:'')); zvFetch(true);
+  }).catch(function(e){ el.disabled=false; var s=String(e&&e.message||''); if(m) m.textContent='Не записано: '+(s==='forbidden'?'доступно начальнику участка и технику':s==='bad_action'?'сервер ещё не обновлён':(s||'нет связи')); });
+}
 function zvNum(id){ var i=$(id); if(!i) return {skip:true}; var raw=i.value.replace(/\s+/g,'').replace(',','.'); if(raw==='') return {v:''}; var n=Number(raw); if(!isFinite(n)||n<0) return {bad:true,i:i}; return {v:Math.round(n*1000)/1000}; }
 function zvSetSave(){
   var x=zvCur(); if(!x||zvSetBusy) return;
