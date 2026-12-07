@@ -925,6 +925,7 @@ body.kb #tabbar{display:none!important}
 .zir.zw{border-color:#D9A92E}
 .zin{text-align:right;font-weight:700;white-space:nowrap;color:var(--work-t)}
 .zid{margin:6px 0;font-size:13px}.zid div{padding:2px 0}
+.zvzs{margin:0 0 10px}
 </style>
 </head>
 <body>
@@ -971,7 +972,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='272';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='273';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4632,13 +4633,19 @@ function renderX(){
 var ZV_KEY='tabel-zv-v1', zv={items:null,t:0,url:'',err:'',busy:false,debt:false,obj:'',dir:'',q:''};
 var ZV_DIRS=['ВК','ОВиК','КЖ','АР.Черновая','АР.Чистовая','АР.Фасады'];
 try{ var zvc=JSON.parse(localStorage.getItem(ZV_KEY)||'null'); if(zvc&&Array.isArray(zvc.items)){ zv.items=zvc.items; zv.t=Number(zvc.t)||0; zv.url=zvc.url||''; } if(zvc&&typeof zvc.obj==='string') zv.obj=zvc.obj; if(zvc&&typeof zvc.dir==='string') zv.dir=zvc.dir; }catch(e){}
-function zvSave(){ try{ localStorage.setItem(ZV_KEY,JSON.stringify({items:zv.items,t:zv.t,url:zv.url,obj:zv.obj,dir:zv.dir})); }catch(e){} }
+/* два подраздела: '' — проектные материалы (лист «Заявки»), own — собственные нужды (лист «Собственные нужды»); у каждого свой кэш и фильтры */
+var ZV_KEY_OWN='tabel-zv-own-v1';
+function zvSave(){ try{ var k=zv.zs==='own'?ZV_KEY_OWN:ZV_KEY; localStorage.setItem(k,JSON.stringify({items:zv.items,t:zv.t,url:zv.url,obj:zv.obj,dir:zv.dir})); localStorage.setItem('tabel-zv-zs',zv.zs||''); }catch(e){} }
+function zvLoad(zs){ zv.zs=zs; var o=null; try{ o=JSON.parse(localStorage.getItem(zs==='own'?ZV_KEY_OWN:ZV_KEY)||'null'); }catch(e){}
+  zv.items=o&&Array.isArray(o.items)?o.items:null; zv.t=o&&Number(o.t)||0; zv.url=o&&o.url||''; zv.obj=o&&typeof o.obj==='string'?o.obj:''; zv.dir=o&&typeof o.dir==='string'?o.dir:''; zv.err=''; }
+zv.zs=''; try{ if(localStorage.getItem('tabel-zv-zs')==='own') zvLoad('own'); }catch(e){}
+function zvZsHtml(){ return '<div class="mtype zvzs" role="tablist" aria-label="Подраздел" style="grid-template-columns:1fr 1fr"><button role="tab" data-a="zvzs" data-s="" aria-selected="'+(zv.zs!=='own')+'">Проектные материалы</button><button role="tab" data-a="zvzs" data-s="own" aria-selected="'+(zv.zs==='own')+'">Собственные нужды</button></div>'; }
 function zvFetch(force){
   if(!syncOn()||zv.busy) return;
   if(navigator.onLine===false){ zv.err='net'; if(ui.view==='zv') renderX(); return; }
-  zv.busy=true; zvStatus();
-  call({action:'zlist',force:force?1:0},30000).then(function(j){
-    zv.busy=false; zv.err=''; zv.items=Array.isArray(j.items)?j.items:[]; zv.t=Number(j.t)||Date.now(); zv.url=j.url||''; zvSave();
+  zv.busy=true; zvStatus(); var zs0=zv.zs;
+  call({action:'zlist',zs:zs0,force:force?1:0},30000).then(function(j){
+    zv.busy=false; if(zv.zs!==zs0){ zvFetch(false); return; } zv.err=''; zv.items=Array.isArray(j.items)?j.items:[]; zv.t=Number(j.t)||Date.now(); zv.url=j.url||''; zvSave();
     if(ui.view==='zv') renderX();
     if(force) toast('Заявки обновлены из таблицы');
   }).catch(function(e){
@@ -4707,10 +4714,10 @@ function zvStatusHtml(){
   var txt, bad=false;
   if(zv.busy&&zv.items==null) txt='Загружаю заявки из таблицы…';
   else if(zv.err==='zsheet_closed'){ txt='Таблица заявок закрыта для чтения. В Google Таблице: «Настройки доступа» → «Все, у кого есть ссылка» → «Читатель».'; bad=true; }
-  else if(zv.err==='zsheet_format'){ txt='В таблице не найдена строка заголовков «Номер объекта». Проверьте лист «Заявки».'; bad=true; }
+  else if(zv.err==='zsheet_format'){ txt='В таблице не найдена строка заголовков «Номер объекта». Проверьте лист «'+(zv.zs==='own'?'Собственные нужды':'Заявки')+'».'; bad=true; }
   else if(zv.err==='bad_action'){ txt='Сервер ещё не умеет отдавать заявки. Сообщите администратору.'; bad=true; }
   else if(zv.err){ txt='Нет связи'+(t?': показаны данные от '+t:''); bad=true; }
-  else txt='Из Google Таблицы «Отчёт по заявкам на поставку»'+(t?' · обновлено '+t:'')+(zv.busy?' · обновляю…':'');
+  else txt='Из Google Таблицы «Отчёт по заявкам на поставку»'+(zv.zs==='own'?', лист «Собственные нужды»':'')+(t?' · обновлено '+t:'')+(zv.busy?' · обновляю…':'');
   return '<span class="zvt'+(bad?' bad':'')+'">'+esc(txt)+'</span>'+
     '<button type="button" class="zvbtn" data-a="zvr"'+(zv.busy?' disabled':'')+'>↻ Обновить</button>'+
     (zv.url?'<a class="zvbtn" href="'+esc(zv.url)+'" target="_blank" rel="noopener">Открыть таблицу</a>':'');
@@ -4729,7 +4736,7 @@ function zvObjsHtml(){
 function zvRender(){
   if(zv.items==null&&!zv.busy) setTimeout(function(){ zvFetch(false); },0);
   var base=zvBase();
-  return '<div id="zvwrap"><h2 class="dh2">Заявки на поставку</h2>'+
+  return '<div id="zvwrap">'+zvZsHtml()+
     '<div class="zvbar" id="zvbar">'+zvStatusHtml()+'</div>'+
     '<div class="zvobjs zvdirs" id="zvdirs" role="group" aria-label="Направление"'+(zvHasDir()?'':' hidden')+'>'+zvDirsHtml()+'</div>'+
     '<div class="zvobjs" id="zvobjs" role="group" aria-label="Объект">'+zvObjsHtml()+'</div>'+
@@ -4757,6 +4764,7 @@ function zvClick(a,el){
   if(a==='zvdir'){ zv.dir=el.dataset.d||''; zv.obj=''; zvSave(); zvParts(); return; }
   if(a==='zvdebt'){ zv.debt=!zv.debt; zvParts(); return; }
   if(a==='zvr'){ zvFetch(true); return; }
+  if(a==='zvzs'){ var zs=el.dataset.s||''; if(zs!==zv.zs){ zvSave(); zvLoad(zs); zvSave(); var xv=$('xv'); if(xv) xv.innerHTML=zvRender(); zvFetch(false); } return; }
   if(a==='zvimp'){ zvImpPick(); return; }
   if(a==='zvimpgo'){ zvImpGo(el); return; }
   if(a==='zvset'){ zvSetOpen(Number(el.dataset.r)); return; }
@@ -4810,7 +4818,7 @@ function zvImpRead(f){
       var q=Number(String(w[cQ]||'').replace(/\s/g,'').replace(',','.')); if(!(q>0)) continue;
       var zn=zvZno(w[cZ]), d=cD>=0?zvXDate(w[cD]):'', u=cU>=0?String(w[cU]||'').trim():'';
       var base=[zn,zvNormPos(nm),q,zvUnit(u),d].join('|'); occ[base]=(occ[base]||0)+1;
-      lines.push({nm:nm,q:Math.round(q*1000)/1000,u:u,zn:zn,d:d,key:('opr|'+base+'|'+occ[base]).slice(0,290)}); }
+      lines.push({nm:nm,q:Math.round(q*1000)/1000,u:u,zn:zn,d:d,key:((zv.zs==='own'?'own|':'')+'opr|'+base+'|'+occ[base]).slice(0,290)}); }
     if(!lines.length) throw new Error('в файле нет строк с количеством');
     lines.forEach(function(L){ var cand=(zv.items||[]).filter(function(x){ return x.r&&zvZno(x.z)===L.zn; });
       if(!L.zn||!cand.length){ L.st='nz'; return; }
@@ -4821,7 +4829,7 @@ function zvImpRead(f){
       L.on=L.st!=='unit'; });
     zvImp={name:f.name,lines:lines};
     var keys=lines.filter(function(L){ return L.x; }).map(function(L){ return {key:L.key,r:L.x.r,z:L.x.z,pos:L.x.pos,add:L.q}; });
-    return (keys.length?call({action:'zadd',dry:1,items:keys},30000):Promise.resolve({seen:[]})).then(function(j){ var S={}; (j.seen||[]).forEach(function(k){ S[k]=1; }); lines.forEach(function(L){ if(S[L.key]){ L.seen=1; L.on=false; } }); zvImpShow(); });
+    return (keys.length?call({action:'zadd',zs:zv.zs,dry:1,items:keys},30000):Promise.resolve({seen:[]})).then(function(j){ var S={}; (j.seen||[]).forEach(function(k){ S[k]=1; }); lines.forEach(function(L){ if(S[L.key]){ L.seen=1; L.on=false; } }); zvImpShow(); });
   }).catch(function(e){ toast('Файл не прочитан: '+((e&&e.message)||'ошибка')); });
 }
 function zvImpShow(){ if(!zvImp) return; var L=zvImp.lines;
@@ -4840,7 +4848,7 @@ document.addEventListener('change',function(e){ var t=e.target; if(!(t&&t.datase
   var b=document.querySelector('[data-a=zvimpgo]'); if(b){ var n=zvImp.lines.filter(function(x){ return x.x&&!x.seen&&x.on; }).length; b.textContent='Отметить поступление ('+n+')'; b.disabled=!n; } },true);
 function zvImpGo(el){ if(!zvImp) return; var L=zvImp.lines.filter(function(x){ return x.x&&!x.seen&&x.on; }); if(!L.length) return;
   var m=$('zimsg'); el.disabled=true; if(m) m.textContent='Записываю в таблицу… ('+L.length+' поз.)';
-  call({action:'zadd',items:L.map(function(x){ return {key:x.key,r:x.x.r,z:x.x.z,pos:x.x.pos,add:x.q,src:zvImp.name}; })},90000).then(function(j){
+  call({action:'zadd',zs:zv.zs,items:L.map(function(x){ return {key:x.key,r:x.x.r,z:x.x.z,pos:x.x.pos,add:x.q,src:zvImp.name}; })},90000).then(function(j){
     var ok=(j.items||[]).filter(function(x){ return x.ok; }).length, bad=(j.items||[]).filter(function(x){ return !x.ok; }).length;
     zvImp=null; closeSheet(); toast('Отмечено поступление: '+ok+' поз.'+(bad?' · не записано: '+bad:'')+((j.seen||[]).length?' · уже были: '+j.seen.length:'')); zvFetch(true);
   }).catch(function(e){ el.disabled=false; var s=String(e&&e.message||''); if(m) m.textContent='Не записано: '+(s==='forbidden'?'доступно начальнику участка и технику':s==='bad_action'?'сервер ещё не обновлён':(s||'нет связи')); });
@@ -4857,7 +4865,7 @@ function zvSetSave(){
   zvSetBusy=true; zvSetMsg('Записываю в таблицу…');
   document.querySelectorAll('.zvset button').forEach(function(b){ b.disabled=true; });
   var ch=Promise.resolve(), done=[];
-  todo.forEach(function(t){ ch=ch.then(function(){ return call({action:'zset',r:x.r,z:x.z||'',pos:x.pos||'',got:t[1],f:t[0]},30000).then(function(j){
+  todo.forEach(function(t){ ch=ch.then(function(){ return call({action:'zset',zs:zv.zs,r:x.r,z:x.z||'',pos:x.pos||'',got:t[1],f:t[0]},30000).then(function(j){
     if(t[0]==='recv'){ x.recv=j.recv==null?(t[1]===''?null:t[1]):Number(j.recv); done.push(t[1]===''?'«Получено» очищено':'получено '+zvN(t[1])+(x.u?' '+x.u:'')); }
     else { x.got=j.got==null?null:Number(j.got); if(j.sh!==undefined) x.sh=j.sh; if(j.st!==undefined) x.st=j.st; done.push(t[1]===''?'«Пришло» очищено':'пришло '+zvN(t[1])+(x.u?' '+x.u:'')); }
     if(j.r) x.r=j.r; }); }); });
