@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='277';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='278';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5745,9 +5745,11 @@ function nzbFromTask(x){
   var n=Math.max(c1.length,c2.length,c3.length,c5.length), rows=[];
   for(var i=0;i<n;i++) rows.push([c1[i]||'',c2[i]||'',c3[i]||'','',c5[i]||'']);
   rows.push(['','','','',''],['','','','','']);
-  var m=shortName(whoBase(tkIssuer(x))), br=shortName(whoBase(dd.brig));
-  return {id:x.id,d:x.d,date:x.d,smena:'дневную',master:whoBase(tkIssuer(x)),brig:whoBase(dd.brig),rows:rows,vyd:m,prin:br,otch:br};
+  var mf=nzbFio(tkIssuer(x)), m=shortName(mf), br=shortName(whoBase(dd.brig));
+  return {id:x.id,d:x.d,date:x.d,smena:'дневную',master:mf,brig:whoBase(dd.brig),rows:rows,vyd:m,prin:br,otch:br};
 }
+/* ФИО без должности: «Глушко Вячеслав Николаевич Производитель работ» -> «Глушко Вячеслав Николаевич» */
+function nzbFio(s){ s=whoBase(s); var m=/^(.*?)\s+(?:Производитель|Прораб|Мастер|Старший|Начальник|Заместитель|Инженер|Техник|Бригадир|Руководитель|Главный|Ведущий)(?:\s|$)/.exec(s); return (m?m[1]:s).trim(); }
 function nzbOpen(id,d){
   var x=nzbTask(id,d); if(!x){ toast('Наряд-задание не найдено'); return; }
   nzbCur=nzbAll()[id]||nzbFromTask(x); nzbCur.id=id; nzbCur.d=d; nzbRender();
