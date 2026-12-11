@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='283';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='284';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5772,7 +5772,7 @@ function nzbOpen(id,d){
 function nzbRender(){
   var r=nzbCur; if(!r) return;
   function f(k,lbl,ph,w){ return '<label class="nzbf'+(w?' '+w:'')+'"><span>'+lbl+'</span><input data-nzf="'+k+'" value="'+esc(r[k]||'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(k==='date'?' type="date"':' type="text"')+'></label>'; }
-  var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
+  var H=['Задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
   openSheet('Бланк наряд-задания',
     '<p class="note">Заполнено из электронного наряд-задания. Всё можно поправить — правки сохраняются на этом устройстве. Подписи остаются пустыми для подписи от руки.</p>'+
     '<p class="nzbttl">Участок общестроительных работ №2</p><div class="nzbh">'+f('date','Дата')+f('smena','Наряд на … смену','дневную')+f('master','Ф.И.О. мастера','','nzbw')+f('brig','Ф.И.О. бригадира, звеньевого, рабочего','','nzbw')+'</div>'+
@@ -5780,7 +5780,6 @@ function nzbRender(){
     r.rows.map(function(row,i){ return '<tr>'+row.map(function(c,j){ return '<td><textarea rows="1" data-nzr="'+i+'" data-nzc="'+j+'">'+esc(c)+'</textarea></td>'; }).join('')+
       '<td><button type="button" class="nzbx" data-a="nzbdel" data-i="'+i+'" aria-label="Убрать строку '+(i+1)+'">✕</button></td></tr>'; }).join('')+
     '</tbody></table></div><button type="button" class="tkiadd" data-a="nzbrow">+ Добавить строку</button>'+
-    '<div class="nzbh nzbs">'+f('vyd','Наряд выдал (расшифровка)')+f('prin','Наряд принял (расшифровка)')+f('otch','В выполнении наряда отчитался (расшифровка)')+f('pror','Прораб, подтверждающий выполнение (расшифровка)')+'</div>'+
     '<button class="tbtdl" data-a="nzbdocx">Распечатать (Word)</button>'+
     '<button type="button" class="tkedb" data-a="nzbreset">Заполнить заново из наряд-задания</button><p class="note" id="nzb_msg"></p>');
   $('sheet').classList.add('nzbsheet');
@@ -5821,8 +5820,8 @@ function nzbDocx(r){
     tr([cell(HG[0],'Дата',{sz:24,va:'bottom'}),cell(HG[1],dstr,{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[2],'Наряд на',{sz:24,jc:'right',va:'bottom'}),cell(HG[3],r.smena||'',{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[4],'смену',{sz:24,va:'bottom'}),cell(HG[5],r.master||'',{sz:23,jc:'center',bd:BD}),cell(HG[6],''),cell(HG[7],r.brig||'',{sz:23,jc:'center',bd:BD})],{h:480}),
     tr([cell(HG[0]+HG[1]+HG[2]+HG[3]+HG[4],'',{span:5}),cell(HG[5],'(Ф., И., О. мастера)',SM),cell(HG[6],''),cell(HG[7],'(Ф., И., О. бригадира, звеньевого, рабочего)',SM)])
   ]);
-  var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'+(r.pror?'\n'+r.pror:'')];
-  var rows=r.rows.map(function(x){ x=x.slice(0,5); while(x.length<5) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<12) rows.push(['','','','','']);
+  var H=['Задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
+  var rows=r.rows.map(function(x){ x=x.slice(0,5); while(x.length<5) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<13) rows.push(['','','','','']);
   var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],c,{sz:22}); }),{h:369}); }));
   var main=tbl(W,body,{bd:BD});
   var FG=[5132,5133,5133];
@@ -5831,7 +5830,7 @@ function nzbDocx(r){
   var foot=tbl(FG,[
     tr([cell(FG[0],'Наряд выдал',{sz:22,va:'bottom'}),cell(FG[1],'Наряд принял',{sz:22,va:'bottom'}),cell(FG[2],'В выполнении наряда отчитался',{sz:22,va:'bottom'})],{h:300}),
     tr([lnc(FG[0]),lnc(FG[1]),lnc(FG[2])]),
-    tr([cell(FG[0],r.vyd?'(подпись)  '+r.vyd:'(подпись)',SM),cell(FG[1],r.prin?'(подпись)  '+r.prin:'(подпись)',SM),cell(FG[2],r.otch?'(подпись)  '+r.otch:'(подпись)',SM)])
+    tr([cell(FG[0],'(подпись)',SM),cell(FG[1],'(подпись)',SM),cell(FG[2],'(подпись)',SM)])
   ]);
   var gap='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
   var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
