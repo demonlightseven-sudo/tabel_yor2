@@ -596,6 +596,7 @@ body.nws #xv>.note:first-child,body.nws #xv>.xno:first-child{margin-top:0}
 .tkfr{color:var(--muted);font-weight:400}
 
 .tkedb{margin-top:6px;min-height:34px;padding:0 10px;font-size:13px}
+.tkedb.nzbno{background:#fde2e2;border:1px solid #d93025;color:#b3261e}.tkedb.nzbok{background:#e3f4e6;border:1px solid #2fa84f;color:#1e7a38}
 #sheet.nzbsheet{max-width:1180px}.nzbh{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}.nzbh .nzbw{grid-column:span 2}.nzbf{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.nzbf input{font-size:15px}
 .nzbtw{overflow-x:auto;margin:6px 0}.nzbt{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}.nzbt th,.nzbt td{border:1px solid var(--line,#999);padding:3px;vertical-align:top}.nzbt th{font-size:11px;font-weight:600;line-height:1.25}.nzbt th:nth-child(1){width:30%}.nzbt th:nth-child(2){width:17%}.nzbt th:nth-child(3){width:22%}.nzbt th:nth-child(5){width:11%}.nzbt th:nth-child(6){width:34px}.nzbttl{text-align:center;font-weight:700;margin:4px 0}
 .nzbt textarea{width:100%;min-height:34px;resize:vertical;font-size:13px;padding:4px;box-sizing:border-box;border:0;background:transparent;overflow:hidden}.nzbsg{display:block;min-height:30px;border-bottom:1px solid var(--muted);margin:0 6px 6px}.nzbx{min-height:30px;min-width:28px;padding:0}.nzbs{margin-top:12px}
@@ -976,7 +977,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='286';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='287';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5236,7 +5237,7 @@ function tkCard(x){
   var del=role()!=='mont'&&(isAdmin()||x.role===role())?'<button class="tbtx tkx" data-a="tkdel" data-id="'+esc(x.id)+'" aria-label="Удалить задание">✕</button>':'';
   var right=f?(b?'<span class="xchr"><span class="xok">'+(b.data.n!=null?b.data.n:(b.data.nums||[]).length)+' чел. · '+new Date(b.t).toTimeString().slice(0,5)+'</span>'+(b.obj!==x.obj?' <small class="xno">подал на '+esc(b.obj)+'</small>':'')+'</span>':'<span class="xchr xno">численность не подана</span>'):'';
   return '<div class="xcard'+(f?' xs-'+f.lvl:'')+(del?' tkdc':'')+'"><div class="xch"><b>'+esc(x.obj)+'</b> · <b>'+esc(whoBase(dd.brig)||'—')+'</b>'+right+del+'</div>'+(f?'<div class="xchipw">'+f.html+'</div>':'')+
-    '<div class="xtask">'+tkTaskBody(x,'nd')+'<small class="xtby">Выдал: '+esc(whoBase(tkIssuer(x)))+' · '+fmtDT(tkIssT(x))+((x.data||{}).edited?' · изменил: '+esc(whoBase(x.data.edited.by))+' '+fmtDT(x.data.edited.t):'')+'</small>'+'<button type="button" class="tkedb" data-a="nzbopen" data-id="'+esc(x.id)+'" data-d="'+esc(x.d)+'">🖨 Бланк наряд-задания (Word)</button> '+(role()==='nach'?'<button type="button" class="tkedb" data-a="tkedit" data-id="'+esc(x.id)+'" data-d="'+esc(x.d)+'">✎ Изменить задание</button>'+tkMergedInto(x.d,dd.brig).map(function(L2){ return '<button type="button" class="tkedb" data-a="tkunm" data-d="'+esc(x.d)+'" data-l1="'+esc(dd.brig)+'" data-l2="'+esc(L2)+'">⇄ Разъединить: '+esc(whoBase(L2))+'</button>'; }).join(''):'')+'</div>'+
+    '<div class="xtask">'+tkTaskBody(x,'nd')+'<small class="xtby">Выдал: '+esc(whoBase(tkIssuer(x)))+' · '+fmtDT(tkIssT(x))+((x.data||{}).edited?' · изменил: '+esc(whoBase(x.data.edited.by))+' '+fmtDT(x.data.edited.t):'')+'</small>'+nzbBtn(x)+' '+(role()==='nach'?'<button type="button" class="tkedb" data-a="tkedit" data-id="'+esc(x.id)+'" data-d="'+esc(x.d)+'">✎ Изменить задание</button>'+tkMergedInto(x.d,dd.brig).map(function(L2){ return '<button type="button" class="tkedb" data-a="tkunm" data-d="'+esc(x.d)+'" data-l1="'+esc(dd.brig)+'" data-l2="'+esc(L2)+'">⇄ Разъединить: '+esc(whoBase(L2))+'</button>'; }).join(''):'')+'</div>'+
     (f?'':ackHtml(x))+
     (f?(b?brigMembers(b,x.d):'')+ndCompBlock(b,x.d,x.obj)+ndKinds4(x.obj,x.d,b,dd.brig):'')+'</div>';
 }
@@ -5731,6 +5732,12 @@ function nzbStore(id,dr){
   var ks=Object.keys(o).sort(function(a,b){ return (o[b].t||0)-(o[a].t||0); }); ks.slice(60).forEach(function(k){ delete o[k]; });
   try{ localStorage.setItem(NZB_KEY,JSON.stringify(o)); }catch(e){}
 }
+/* отметка «бланк скачан»: общая для всех (на сервере как dtok с nzb:1 — к задачам на день не относится), красная/зелёная кнопка */
+var NZB_DL={};
+function nzbH(s){ var h=5381; s=String(s||''); for(var i=0;i<s.length;i++) h=(((h<<5)+h)^s.charCodeAt(i))>>>0; return h.toString(36); }
+function nzbDl(x){ return bdRaw(x.d).filter(function(y){ return y.kind==='dtok'&&y.data&&y.data.nzb&&y.data.tid===x.id; }).sort(function(a,b){ return (b.data.at||b.t||0)-(a.data.at||a.t||0); })[0]||null; }
+function nzbBtn(x){ var dl=nzbDl(x), ok=!!(dl||NZB_DL[x.id]); return '<button type="button" class="tkedb '+(ok?'nzbok':'nzbno')+'" data-a="nzbopen" data-id="'+esc(x.id)+'" data-d="'+esc(x.d)+'">🖨 Бланк наряд-задания (Word)'+(ok?' ✓ скачан'+(dl?' · '+esc(shortName(whoBase((dl.data&&dl.data.fio)||dl.who)))+' '+fmtDT(dl.data.at||dl.t):''):' — не скачан')+'</button>'; }
+function nzbMark(r){ var x=nzbTask(r.id,r.d); NZB_DL[r.id]=Date.now(); if(ui.view==='task'||ui.view==='board') renderX(); if(!x||!syncOn()) return; var me=whoBase(sync.who||''), at=Date.now(); bdPut({kind:'dtok',d:x.d,obj:'',id:('nzb|'+(role()||'')+'|'+nzbH(x.id)+'|'+x.d).slice(0,60),data:{nzb:1,tid:x.id,fio:me,at:at}}).then(function(){ bdFetch(x.d,true); }).catch(function(){}); }
 function nzbTask(id,d){ return bdRaw(d).filter(function(x){ return x.kind==='task'&&x.id===id; })[0]||null; }
 function nzbBrig(x){ var k=fioKey((x.data||{}).brig); return bdItems(x.d).filter(function(y){ return y.kind==='brig'&&fioKey(y.data.lead)===k; })[0]||null; }
 /* черновик бланка по данным электронного наряд-задания */
@@ -5800,7 +5807,7 @@ function nzbClick(a,el){
   if(a==='nzbreset'){ var x=nzbTask(nzbCur.id,nzbCur.d); if(!x){ toast('Наряд-задание не найдено'); return; } if(!confirm('Заполнить бланк заново из наряд-задания? Ваши правки в бланке пропадут.')) return; nzbStore(nzbCur.id,null); nzbCur=nzbFromTask(x); nzbRender(); return; }
   if(a==='nzbdocx'){ var r=nzbCur, b=nzbDocx(r), a2=String(r.date||r.d).split('-');
     var name='Наряд-задание_'+(a2[2]||'')+'_'+(a2[1]||'')+'_'+String(a2[0]||'').slice(2)+'_'+String(shortName(r.brig)||'').replace(/[^\wА-Яа-яЁё-]/g,'')+'.docx';
-    saveFile(name,b.type,b).then(function(res){ var m=$('nzb_msg'); if(m&&res!=='cancel') m.textContent='Файл: '+name; reportDone(res); }); return; }
+    saveFile(name,b.type,b).then(function(res){ var m=$('nzb_msg'); if(m&&res!=='cancel') m.textContent='Файл: '+name; if(res!=='cancel') nzbMark(r); reportDone(res); }); return; }
 }
 /* ---- сборка .docx без шаблона: альбомный А4, Times New Roman, таблица с повтором шапки на каждом листе */
 function nzbDocx(r){
