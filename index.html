@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='285';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='286';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5824,7 +5824,15 @@ function nzbDocx(r){
   ]);
   var H=['Задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
   var rows=r.rows.map(function(x){ x=x.slice(0,5); while(x.length<5) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<13) rows.push(['','','','','']);
-  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],c,{sz:22,jc:j===0&&nzbObjRow(row)?'center':''}); }),{h:369}); }));
+  /* как в образце: строка «Объект …» на всю ширину, табельные № — одна объединённая клетка на все строки задания объекта */
+  var R=[]; rows.forEach(function(row){ if(nzbObjRow(row)){ R.push({o:row[0]}); if(row.slice(1).some(function(c){ return String(c||'').trim(); })) R.push(['',row[1],row[2],row[3],row[4]]); } else R.push(row); });
+  while(R.length>12&&R[R.length-1].o==null&&!R[R.length-1].some(function(c){ return String(c||'').trim(); })) R.pop(); while(R.length<12) R.push(['','','','','']);
+  function vm(first,t){ return '<w:tc><w:tcPr><w:tcW w:w="'+W[1]+'" w:type="dxa"/>'+(first?'<w:vMerge w:val="restart"/>':'<w:vMerge/>')+'<w:vAlign w:val="center"/></w:tcPr>'+par(first?t:'',{sz:22,jc:'center'})+'</w:tc>'; }
+  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})], i=0;
+  while(i<R.length){ if(R[i].o!=null){ body.push(tr([cell(TW,R[i].o,{sz:22,jc:'center',span:5})],{h:369})); i++; continue; }
+    var j=i, nums=[]; while(j<R.length&&R[j].o==null){ var nv=String(R[j][1]||'').trim(); if(nv&&nums.indexOf(nv)<0) nums.push(nv); j++; }
+    for(var k=i;k<j;k++) body.push(tr(R[k].map(function(c,jj){ return jj===1?vm(k===i,nums.join(', ')):cell(W[jj],c,{sz:22}); }),{h:369}));
+    i=j; }
   var main=tbl(W,body,{bd:BD});
   var FG=[5132,5133,5133];
   var LN='<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="300" w:after="0"/><w:ind w:left="0" w:right="400"/></w:pPr><w:r><w:rPr><w:sz w:val="12"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
