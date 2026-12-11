@@ -597,7 +597,7 @@ body.nws #xv>.note:first-child,body.nws #xv>.xno:first-child{margin-top:0}
 
 .tkedb{margin-top:6px;min-height:34px;padding:0 10px;font-size:13px}
 #sheet.nzbsheet{max-width:1180px}.nzbh{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:8px 0}.nzbh .nzbw{grid-column:span 2}.nzbf{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}.nzbf input{font-size:15px}
-.nzbtw{overflow-x:auto;margin:6px 0}.nzbt{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}.nzbt th,.nzbt td{border:1px solid var(--line,#999);padding:3px;vertical-align:top}.nzbt th{font-size:11px;font-weight:600;line-height:1.25}.nzbt th:nth-child(1){width:24%}.nzbt th:nth-child(2){width:10%}.nzbt th:nth-child(3){width:18%}.nzbt th:nth-child(4){width:11%}.nzbt th:nth-child(6){width:11%}.nzbt th:nth-child(7){width:34px}
+.nzbtw{overflow-x:auto;margin:6px 0}.nzbt{border-collapse:collapse;width:100%;min-width:900px;table-layout:fixed}.nzbt th,.nzbt td{border:1px solid var(--line,#999);padding:3px;vertical-align:top}.nzbt th{font-size:11px;font-weight:600;line-height:1.25}.nzbt th:nth-child(1){width:30%}.nzbt th:nth-child(2){width:17%}.nzbt th:nth-child(3){width:22%}.nzbt th:nth-child(5){width:11%}.nzbt th:nth-child(6){width:34px}.nzbttl{text-align:center;font-weight:700;margin:4px 0}
 .nzbt textarea{width:100%;min-height:34px;resize:vertical;font-size:13px;padding:4px;box-sizing:border-box;border:0;background:transparent;overflow:hidden}.nzbsg{display:block;min-height:30px;border-bottom:1px solid var(--muted);margin:0 6px 6px}.nzbx{min-height:30px;min-width:28px;padding:0}.nzbs{margin-top:12px}
 .tked .tkir{display:grid;grid-template-columns:22px minmax(0,1fr) 70px 76px 40px;gap:6px;align-items:center;margin:4px 0}.tked .tkih{font-size:12px;color:var(--muted)}
 
@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='281';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='282';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5742,30 +5742,33 @@ function nzbFromTask(x){
   if(b&&ndOk()) ndBrigAll(b,x.d,x.obj).forEach(function(e){ c3.push('Наряд-допуск № '+e.no+(ND_SHORT[e.kind]?' ('+ND_SHORT[e.kind].toLowerCase()+')':'')); });
   var c5=[''].concat(items.map(function(it,i){ var f=fc[i]; if(!f) return ''; var pl=tkNum(it.v); return pl!=null&&f.f!=null?'Выполнено '+tkFmt(f.f)+(it.u?' '+it.u:'')+' ('+f.p+'%)':(f.p>=100?'Выполнено':'Не выполнено'); }));
   if(dn){ var st=(DONE_ST[dc.st]||'')+(dc.note?': '+dc.note:''); if(st){ if(c5.slice(1).some(Boolean)) c5.push(st); else c5[0]=st; } }
-  var n=Math.max(c1.length,c2.length,c3.length,c5.length), rows=[];
-  for(var i=0;i<n;i++) rows.push([c1[i]||'',c2[i]||'',c3[i]||'','',c5[i]||'','']);
+  var n=Math.max(c1.length,c3.length,c5.length), rows=[];
+  for(var i=0;i<n;i++) rows.push([c1[i]||'',i?'':c2.join(', '),c3[i]||'',c5[i]||'','']);
   rows.push(nzbEmpty(),nzbEmpty());
   var mf=nzbFio(tkIssuer(x)), m=shortName(mf), br=shortName(whoBase(dd.brig));
-  return {v:2,id:x.id,d:x.d,date:x.d,smena:'дневную',master:mf,brig:whoBase(dd.brig),rows:rows,vyd:m,prin:br,otch:br,pror:m};
+  return {v:3,id:x.id,d:x.d,date:x.d,smena:'дневную',master:mf,brig:whoBase(dd.brig),rows:rows,vyd:m,prin:br,otch:br,pror:m};
 }
 /* ФИО без должности: «Глушко Вячеслав Николаевич Производитель работ» -> «Глушко Вячеслав Николаевич» */
 function nzbFio(s){ s=whoBase(s); var m=/^(.*?)\s+(?:Производитель|Прораб|Мастер|Старший|Начальник|Заместитель|Инженер|Техник|Бригадир|Руководитель|Главный|Ведущий)(?:\s|$)/.exec(s); return (m?m[1]:s).trim(); }
-function nzbEmpty(){ return ['','','','','','']; }
-/* графа прораба: линия на строках с заданием и на пустых строках (для дописанных от руки), у строк только с рабочими — без линии */
-function nzbPrLine(row){ return !!String(row[0]||'').trim()||!row.some(function(c){ return String(c||'').trim(); }); }
+function nzbEmpty(){ return ['','','','','']; }
+/* бланк прежнего вида (v2: номер в строке, графа подписей рабочих) -> v3: номера через запятую в одной клетке, без графы подписей */
+function nzbV3(sv){ var rs=Array.isArray(sv.rows)?sv.rows:[], nums=rs.map(function(r){ return String(r[1]||'').trim(); }).filter(Boolean);
+  var rows=rs.filter(function(r){ return [0,2,4,5].some(function(j){ return String(r[j]||'').trim(); }); }).map(function(r){ return [r[0]||'','',r[2]||'',r[4]||'',r[5]||'']; });
+  if(!rows.length) rows.push(nzbEmpty()); rows[0][1]=nums.join(', '); rows.push(nzbEmpty(),nzbEmpty());
+  var o={}; for(var k in sv) o[k]=sv[k]; o.rows=rows; o.v=3; return o; }
 function nzbOpen(id,d){
   var x=nzbTask(id,d); if(!x){ toast('Наряд-задание не найдено'); return; }
-  var sv=nzbAll()[id]; nzbCur=sv&&sv.v===2?sv:nzbFromTask(x); nzbCur.id=id; nzbCur.d=d; nzbRender();
+  var sv=nzbAll()[id]; if(sv&&sv.v===2) sv=nzbV3(sv); nzbCur=sv&&sv.v===3?sv:nzbFromTask(x); nzbCur.id=id; nzbCur.d=d; nzbRender();
 }
 function nzbRender(){
   var r=nzbCur; if(!r) return;
   function f(k,lbl,ph,w){ return '<label class="nzbf'+(w?' '+w:'')+'"><span>'+lbl+'</span><input data-nzf="'+k+'" value="'+esc(r[k]||'')+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(k==='date'?' type="date"':' type="text"')+'></label>'; }
-  var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа','Подписи рабочих за получение наряда и инструктажа','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
+  var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
   openSheet('Бланк наряд-задания',
     '<p class="note">Заполнено из электронного наряд-задания. Всё можно поправить — правки сохраняются на этом устройстве. Подписи остаются пустыми для подписи от руки.</p>'+
-    '<div class="nzbh">'+f('date','Дата')+f('smena','Наряд на … смену','дневную')+f('master','Ф.И.О. мастера','','nzbw')+f('brig','Ф.И.О. бригадира, звеньевого, рабочего','','nzbw')+'</div>'+
+    '<p class="nzbttl">Участок общестроительных работ №2</p><div class="nzbh">'+f('date','Дата')+f('smena','Наряд на … смену','дневную')+f('master','Ф.И.О. мастера','','nzbw')+f('brig','Ф.И.О. бригадира, звеньевого, рабочего','','nzbw')+'</div>'+
     '<div class="nzbtw"><table class="nzbt"><thead><tr>'+H.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('')+'<th></th></tr></thead><tbody>'+
-    r.rows.map(function(row,i){ return '<tr>'+row.map(function(c,j){ return '<td>'+(j===3||j===5?(j===3||nzbPrLine(row)?'<span class="nzbsg"></span>':''):'<textarea rows="1" data-nzr="'+i+'" data-nzc="'+j+'">'+esc(c)+'</textarea>')+'</td>'; }).join('')+
+    r.rows.map(function(row,i){ return '<tr>'+row.map(function(c,j){ return '<td><textarea rows="1" data-nzr="'+i+'" data-nzc="'+j+'">'+esc(c)+'</textarea></td>'; }).join('')+
       '<td><button type="button" class="nzbx" data-a="nzbdel" data-i="'+i+'" aria-label="Убрать строку '+(i+1)+'">✕</button></td></tr>'; }).join('')+
     '</tbody></table></div><button type="button" class="tkiadd" data-a="nzbrow">+ Добавить строку</button>'+
     '<div class="nzbh nzbs">'+f('vyd','Наряд выдал (расшифровка)')+f('prin','Наряд принял (расшифровка)')+f('otch','В выполнении наряда отчитался (расшифровка)')+f('pror','Прораб, подтверждающий выполнение (расшифровка)')+'</div>'+
@@ -5791,7 +5794,7 @@ function nzbClick(a,el){
 }
 /* ---- сборка .docx без шаблона: альбомный А4, Times New Roman, таблица с повтором шапки на каждом листе */
 function nzbDocx(r){
-  var W=[3600,1500,2900,1900,3598,1900], TW=15398, BD='<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/><w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>';
+  var W=[4700,2700,3600,2898,1500], TW=15398, BD='<w:top w:val="single" w:sz="6" w:color="000000"/><w:left w:val="single" w:sz="6" w:color="000000"/><w:bottom w:val="single" w:sz="6" w:color="000000"/><w:right w:val="single" w:sz="6" w:color="000000"/>';
   function run(t,o){ o=o||{}; return '<w:r><w:rPr>'+(o.b?'<w:b/>':'')+'<w:sz w:val="'+(o.sz||22)+'"/><w:szCs w:val="'+(o.sz||22)+'"/></w:rPr><w:t xml:space="preserve">'+xesc(t)+'</w:t></w:r>'; }
   function par(t,o){ o=o||{}; var ls=String(t==null?'':t).split(/\r?\n/);
     return ls.map(function(l){ return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+(l?run(l,o):'')+'</w:p>'; }).join(''); }
@@ -5809,9 +5812,9 @@ function nzbDocx(r){
     tr([cell(HG[0],'Дата',{sz:24,va:'bottom'}),cell(HG[1],dstr,{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[2],'Наряд на',{sz:24,jc:'right',va:'bottom'}),cell(HG[3],r.smena||'',{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[4],'смену',{sz:24,va:'bottom'}),cell(HG[5],r.master||'',{sz:23,jc:'center',bd:BD}),cell(HG[6],''),cell(HG[7],r.brig||'',{sz:23,jc:'center',bd:BD})],{h:480}),
     tr([cell(HG[0]+HG[1]+HG[2]+HG[3]+HG[4],'',{span:5}),cell(HG[5],'(Ф., И., О. мастера)',SM),cell(HG[6],''),cell(HG[7],'(Ф., И., О. бригадира, звеньевого, рабочего)',SM)])
   ]);
-  var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Подписи рабочих за получение наряда и инструктажа','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'+(r.pror?'\n'+r.pror:'')];
-  var rows=r.rows.map(function(x){ x=x.slice(0,6); while(x.length<6) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<12) rows.push(['','','','','','']);
-  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ var sg=j===3||(j===5&&nzbPrLine(row)); return cell(W[j],sg?'':c,{sz:22,va:sg?'bottom':'center',sign:sg,jc:j===1?'center':''}); }),{h:369}); }));
+  var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'+(r.pror?'\n'+r.pror:'')];
+  var rows=r.rows.map(function(x){ x=x.slice(0,5); while(x.length<5) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<12) rows.push(['','','','','']);
+  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],c,{sz:22}); }),{h:369}); }));
   var main=tbl(W,body,{bd:BD});
   var FG=[4932,300,4932,300,4934];
   var foot=tbl(FG,[
@@ -5821,7 +5824,7 @@ function nzbDocx(r){
   ]);
   var gap='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
   var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
-    head+gap+main+gap+foot+
+    '<w:p><w:pPr><w:spacing w:before="0" w:after="100"/><w:jc w:val="center"/></w:pPr>'+run('Участок общестроительных работ №2',{b:1,sz:28})+'</w:p>'+head+gap+main+gap+foot+
     '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="567" w:right="720" w:bottom="567" w:left="720" w:header="340" w:footer="340" w:gutter="0"/></w:sectPr></w:body></w:document>';
   var styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="ru-RU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
   return zipStore({
