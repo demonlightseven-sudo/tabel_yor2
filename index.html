@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='282';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='283';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5742,11 +5742,11 @@ function nzbFromTask(x){
   if(b&&ndOk()) ndBrigAll(b,x.d,x.obj).forEach(function(e){ c3.push('Наряд-допуск № '+e.no+(ND_SHORT[e.kind]?' ('+ND_SHORT[e.kind].toLowerCase()+')':'')); });
   var c5=[''].concat(items.map(function(it,i){ var f=fc[i]; if(!f) return ''; var pl=tkNum(it.v); return pl!=null&&f.f!=null?'Выполнено '+tkFmt(f.f)+(it.u?' '+it.u:'')+' ('+f.p+'%)':(f.p>=100?'Выполнено':'Не выполнено'); }));
   if(dn){ var st=(DONE_ST[dc.st]||'')+(dc.note?': '+dc.note:''); if(st){ if(c5.slice(1).some(Boolean)) c5.push(st); else c5[0]=st; } }
-  var n=Math.max(c1.length,c3.length,c5.length), rows=[];
-  for(var i=0;i<n;i++) rows.push([c1[i]||'',i?'':c2.join(', '),c3[i]||'',c5[i]||'','']);
+  var c3s=[''].concat(c3), n=Math.max(c1.length,c3s.length,c5.length,c2.length?2:1), rows=[];
+  for(var i=0;i<n;i++) rows.push([c1[i]||'',i===1?c2.join(', '):'',c3s[i]||'',c5[i]||'','']);
   rows.push(nzbEmpty(),nzbEmpty());
   var mf=nzbFio(tkIssuer(x)), m=shortName(mf), br=shortName(whoBase(dd.brig));
-  return {v:3,id:x.id,d:x.d,date:x.d,smena:'дневную',master:mf,brig:whoBase(dd.brig),rows:rows,vyd:m,prin:br,otch:br,pror:m};
+  return {v:4,id:x.id,d:x.d,date:x.d,smena:'дневную',master:mf,brig:whoBase(dd.brig),rows:rows,vyd:m,prin:br,otch:br,pror:m};
 }
 /* ФИО без должности: «Глушко Вячеслав Николаевич Производитель работ» -> «Глушко Вячеслав Николаевич» */
 function nzbFio(s){ s=whoBase(s); var m=/^(.*?)\s+(?:Производитель|Прораб|Мастер|Старший|Начальник|Заместитель|Инженер|Техник|Бригадир|Руководитель|Главный|Ведущий)(?:\s|$)/.exec(s); return (m?m[1]:s).trim(); }
@@ -5756,9 +5756,18 @@ function nzbV3(sv){ var rs=Array.isArray(sv.rows)?sv.rows:[], nums=rs.map(functi
   var rows=rs.filter(function(r){ return [0,2,4,5].some(function(j){ return String(r[j]||'').trim(); }); }).map(function(r){ return [r[0]||'','',r[2]||'',r[4]||'',r[5]||'']; });
   if(!rows.length) rows.push(nzbEmpty()); rows[0][1]=nums.join(', '); rows.push(nzbEmpty(),nzbEmpty());
   var o={}; for(var k in sv) o[k]=sv[k]; o.rows=rows; o.v=3; return o; }
+/* v3 -> v4: строка «Объект …» остаётся одна, номера и графа мероприятий сдвигаются на строку ниже (как в бланке пользователя) */
+function nzbV4(sv){ var o={}; for(var k in sv) o[k]=sv[k]; var rs=(Array.isArray(sv.rows)?sv.rows:[]).map(function(r){ return r.slice(); });
+  if(rs.length&&/^Объект/.test(String(rs[0][0]||''))&&(String(rs[0][1]||'').trim()||String(rs[0][2]||'').trim())){
+    var nums=rs[0][1], col=rs.map(function(r){ return r[2]||''; }); while(col.length&&!String(col[col.length-1]).trim()) col.pop(); col.unshift('');
+    while(rs.length<Math.max(col.length,2)) rs.push(nzbEmpty());
+    rs.forEach(function(r,i){ r[2]=col[i]||''; }); rs[0][1]=''; if(!String(rs[1][1]||'').trim()) rs[1][1]=nums; else rs[0][1]=nums;
+    if(rs[rs.length-1].some(function(c){ return String(c||'').trim(); })) rs.push(nzbEmpty());
+  }
+  o.rows=rs; o.v=4; return o; }
 function nzbOpen(id,d){
   var x=nzbTask(id,d); if(!x){ toast('Наряд-задание не найдено'); return; }
-  var sv=nzbAll()[id]; if(sv&&sv.v===2) sv=nzbV3(sv); nzbCur=sv&&sv.v===3?sv:nzbFromTask(x); nzbCur.id=id; nzbCur.d=d; nzbRender();
+  var sv=nzbAll()[id]; if(sv&&sv.v===2) sv=nzbV3(sv); if(sv&&sv.v===3) sv=nzbV4(sv); nzbCur=sv&&sv.v===4?sv:nzbFromTask(x); nzbCur.id=id; nzbCur.d=d; nzbRender();
 }
 function nzbRender(){
   var r=nzbCur; if(!r) return;
@@ -5816,11 +5825,13 @@ function nzbDocx(r){
   var rows=r.rows.map(function(x){ x=x.slice(0,5); while(x.length<5) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<12) rows.push(['','','','','']);
   var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],c,{sz:22}); }),{h:369}); }));
   var main=tbl(W,body,{bd:BD});
-  var FG=[4932,300,4932,300,4934];
+  var FG=[5132,5133,5133];
+  var LN='<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="300" w:after="0"/><w:ind w:left="0" w:right="400"/></w:pPr><w:r><w:rPr><w:sz w:val="12"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
+  function lnc(w){ return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/><w:vAlign w:val="bottom"/></w:tcPr>'+LN+'</w:tc>'; }
   var foot=tbl(FG,[
-    tr([cell(FG[0],'Наряд выдал',{sz:22,va:'bottom'}),cell(FG[1],''),cell(FG[2],'Наряд принял',{sz:22,va:'bottom'}),cell(FG[3],''),cell(FG[4],'В выполнении наряда отчитался',{sz:22,va:'bottom'})],{h:300}),
-    tr([cell(FG[0],'',{bd:UL}),cell(FG[1],''),cell(FG[2],'',{bd:UL}),cell(FG[3],''),cell(FG[4],'',{bd:UL})],{h:460}),
-    tr([cell(FG[0],r.vyd?'(подпись)  '+r.vyd:'(подпись)',SM),cell(FG[1],''),cell(FG[2],r.prin?'(подпись)  '+r.prin:'(подпись)',SM),cell(FG[3],''),cell(FG[4],r.otch?'(подпись)  '+r.otch:'(подпись)',SM)])
+    tr([cell(FG[0],'Наряд выдал',{sz:22,va:'bottom'}),cell(FG[1],'Наряд принял',{sz:22,va:'bottom'}),cell(FG[2],'В выполнении наряда отчитался',{sz:22,va:'bottom'})],{h:300}),
+    tr([lnc(FG[0]),lnc(FG[1]),lnc(FG[2])]),
+    tr([cell(FG[0],r.vyd?'(подпись)  '+r.vyd:'(подпись)',SM),cell(FG[1],r.prin?'(подпись)  '+r.prin:'(подпись)',SM),cell(FG[2],r.otch?'(подпись)  '+r.otch:'(подпись)',SM)])
   ]);
   var gap='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
   var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
