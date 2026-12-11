@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='284';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='285';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5751,6 +5751,8 @@ function nzbFromTask(x){
 /* ФИО без должности: «Глушко Вячеслав Николаевич Производитель работ» -> «Глушко Вячеслав Николаевич» */
 function nzbFio(s){ s=whoBase(s); var m=/^(.*?)\s+(?:Производитель|Прораб|Мастер|Старший|Начальник|Заместитель|Инженер|Техник|Бригадир|Руководитель|Главный|Ведущий)(?:\s|$)/.exec(s); return (m?m[1]:s).trim(); }
 function nzbEmpty(){ return ['','','','','']; }
+/* строка «Объект …» в бланке пишется по центру */
+function nzbObjRow(row){ return /^\s*Объект(?:\s|$)/.test(String(row[0]||'')); }
 /* бланк прежнего вида (v2: номер в строке, графа подписей рабочих) -> v3: номера через запятую в одной клетке, без графы подписей */
 function nzbV3(sv){ var rs=Array.isArray(sv.rows)?sv.rows:[], nums=rs.map(function(r){ return String(r[1]||'').trim(); }).filter(Boolean);
   var rows=rs.filter(function(r){ return [0,2,4,5].some(function(j){ return String(r[j]||'').trim(); }); }).map(function(r){ return [r[0]||'','',r[2]||'',r[4]||'',r[5]||'']; });
@@ -5777,7 +5779,7 @@ function nzbRender(){
     '<p class="note">Заполнено из электронного наряд-задания. Всё можно поправить — правки сохраняются на этом устройстве. Подписи остаются пустыми для подписи от руки.</p>'+
     '<p class="nzbttl">Участок общестроительных работ №2</p><div class="nzbh">'+f('date','Дата')+f('smena','Наряд на … смену','дневную')+f('master','Ф.И.О. мастера','','nzbw')+f('brig','Ф.И.О. бригадира, звеньевого, рабочего','','nzbw')+'</div>'+
     '<div class="nzbtw"><table class="nzbt"><thead><tr>'+H.map(function(h){ return '<th>'+esc(h)+'</th>'; }).join('')+'<th></th></tr></thead><tbody>'+
-    r.rows.map(function(row,i){ return '<tr>'+row.map(function(c,j){ return '<td><textarea rows="1" data-nzr="'+i+'" data-nzc="'+j+'">'+esc(c)+'</textarea></td>'; }).join('')+
+    r.rows.map(function(row,i){ return '<tr>'+row.map(function(c,j){ return '<td><textarea rows="1"'+(j===0&&nzbObjRow(row)?' style="text-align:center"':'')+' data-nzr="'+i+'" data-nzc="'+j+'">'+esc(c)+'</textarea></td>'; }).join('')+
       '<td><button type="button" class="nzbx" data-a="nzbdel" data-i="'+i+'" aria-label="Убрать строку '+(i+1)+'">✕</button></td></tr>'; }).join('')+
     '</tbody></table></div><button type="button" class="tkiadd" data-a="nzbrow">+ Добавить строку</button>'+
     '<button class="tbtdl" data-a="nzbdocx">Распечатать (Word)</button>'+
@@ -5822,7 +5824,7 @@ function nzbDocx(r){
   ]);
   var H=['Задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'];
   var rows=r.rows.map(function(x){ x=x.slice(0,5); while(x.length<5) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<13) rows.push(['','','','','']);
-  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],c,{sz:22}); }),{h:369}); }));
+  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],c,{sz:22,jc:j===0&&nzbObjRow(row)?'center':''}); }),{h:369}); }));
   var main=tbl(W,body,{bd:BD});
   var FG=[5132,5133,5133];
   var LN='<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="000000"/></w:pBdr><w:spacing w:before="300" w:after="0"/><w:ind w:left="0" w:right="400"/></w:pPr><w:r><w:rPr><w:sz w:val="12"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
