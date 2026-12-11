@@ -973,7 +973,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='275';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='276';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4986,8 +4986,8 @@ function attDashHtml(d){
   var t=function(v,s,cls,ti){ return '<div'+(cls?' class="'+cls+'"':'')+(ti?' title="'+esc(ti)+'"':'')+'><b>'+v+'</b><span>'+s+'</span></div>'; };
   var r0=rate(today0);
   return '<div class="abd add"><h4>Посещаемость · '+esc(ndDmy(addDays(d,-(N-1))).slice(0,5))+'–'+esc(ndDmy(d).slice(0,5))+perBtns+'</h4>'+
-    '<div class="abt">'+t(r0!=null?r0+'%':'—','явка за день',r0!=null&&r0<90?'adlo':'')+t(avg!=null?avg+'%':'—','средняя явка за '+P+' дн.')+
-      t(abA!=null?f1(abA):'—','прогулов в день, ср. за '+P+' дн.','adab',cur?'Прогулов за '+cur.dn+' дн. с отметками, в среднем за день':'')+
+    '<div class="abt">'+t(r0!=null?r0+'%':'—','явка за день',r0!=null&&r0<90?'adlo':'')+t(avg!=null?avg+'%':'—','средняя явка')+
+      t(abA!=null?f1(abA):'—','ср. прогулов в день','adab',cur?'Прогулов за '+cur.dn+' дн. с отметками, в среднем за день':'')+
       t(dl!=null?(dl>0?'+':'')+f1(dl):'—','к пред. '+P+' дн.',dl>0?'adup':dl<0?'addn':'',dlTitle)+'</div>'+
     '<svg class="adch" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Пришли и прогулы по дням">'+bars+'</svg>'+
     '<div class="adlg"><span><i class="adw"></i>пришли</span><span><i class="ada"></i>прогул</span><span>явка = пришли ÷ (пришли + прогул)</span></div>'+
