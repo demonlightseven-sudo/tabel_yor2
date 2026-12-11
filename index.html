@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='280';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='281';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5804,21 +5804,20 @@ function nzbDocx(r){
   var UL='<w:bottom w:val="single" w:sz="6" w:color="000000"/>', SM={sz:16,jc:'center',va:'top'};
   var dt=parseYmd(r.date||r.d), dstr=isNaN(dt)?String(r.date||''):'«'+dt.getDate()+'» '+MONTHS_G[dt.getMonth()]+' '+dt.getFullYear()+' г.';
   /* шапка: дата, смена, мастер, бригадир */
-  var HG=[700,3000,1150,2000,900,7648];
+  var HG=[700,2500,1100,1600,800,4250,198,4250];
   var head=tbl(HG,[
-    tr([cell(HG[0],'Дата',{sz:24,va:'bottom'}),cell(HG[1],dstr,{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[2],'Наряд на',{sz:24,jc:'right',va:'bottom'}),cell(HG[3],r.smena||'',{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[4],'смену',{sz:24,va:'bottom'}),cell(HG[5],r.master||'',{sz:24,jc:'center',bd:UL,va:'bottom'})],{h:420}),
-    tr([cell(HG[0]+HG[1]+HG[2]+HG[3]+HG[4],'',{span:5}),cell(HG[5],'(Ф., И., О. мастера)',SM)]),
-    tr([cell(HG[0]+HG[1]+HG[2]+HG[3]+HG[4],'',{span:5}),cell(HG[5],r.brig||'',{sz:24,jc:'center',bd:UL,va:'bottom'})],{h:420}),
-    tr([cell(HG[0]+HG[1]+HG[2]+HG[3]+HG[4],'',{span:5}),cell(HG[5],'(Ф., И., О. бригадира, звеньевого, рабочего)',SM)])
+    tr([cell(HG[0],'Дата',{sz:24,va:'bottom'}),cell(HG[1],dstr,{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[2],'Наряд на',{sz:24,jc:'right',va:'bottom'}),cell(HG[3],r.smena||'',{sz:24,jc:'center',bd:UL,va:'bottom'}),cell(HG[4],'смену',{sz:24,va:'bottom'}),cell(HG[5],r.master||'',{sz:23,jc:'center',bd:BD}),cell(HG[6],''),cell(HG[7],r.brig||'',{sz:23,jc:'center',bd:BD})],{h:480}),
+    tr([cell(HG[0]+HG[1]+HG[2]+HG[3]+HG[4],'',{span:5}),cell(HG[5],'(Ф., И., О. мастера)',SM),cell(HG[6],''),cell(HG[7],'(Ф., И., О. бригадира, звеньевого, рабочего)',SM)])
   ]);
   var H=['Место работы, задание на смену','Табельные № рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Подписи рабочих за получение наряда и инструктажа','Выполнение наряда, состояние механизмов на конец смены','Выполнение подтверждаю (подпись прораба)'+(r.pror?'\n'+r.pror:'')];
   var rows=r.rows.map(function(x){ x=x.slice(0,6); while(x.length<6) x.push(''); return x; }); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<12) rows.push(['','','','','','']);
   var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ var sg=j===3||(j===5&&nzbPrLine(row)); return cell(W[j],sg?'':c,{sz:22,va:sg?'bottom':'center',sign:sg,jc:j===1?'center':''}); }),{h:369}); }));
   var main=tbl(W,body,{bd:BD});
-  var FG=[1500,3000,1650,3000,3248,3000];
+  var FG=[4932,300,4932,300,4934];
   var foot=tbl(FG,[
-    tr([cell(FG[0],'Наряд выдал',{sz:22,va:'bottom'}),cell(FG[1],'',{bd:UL}),cell(FG[2],'Наряд принял',{sz:22,jc:'right',va:'bottom'}),cell(FG[3],'',{bd:UL}),cell(FG[4],'В выполнении наряда отчитался',{sz:22,jc:'right',va:'bottom'}),cell(FG[5],'',{bd:UL})],{h:560}),
-    tr([cell(FG[0],''),cell(FG[1],r.vyd?'(подпись)  '+r.vyd:'(подпись)',SM),cell(FG[2],''),cell(FG[3],r.prin?'(подпись)  '+r.prin:'(подпись)',SM),cell(FG[4],''),cell(FG[5],r.otch?'(подпись)  '+r.otch:'(подпись)',SM)])
+    tr([cell(FG[0],'Наряд выдал',{sz:22,va:'bottom'}),cell(FG[1],''),cell(FG[2],'Наряд принял',{sz:22,va:'bottom'}),cell(FG[3],''),cell(FG[4],'В выполнении наряда отчитался',{sz:22,va:'bottom'})],{h:300}),
+    tr([cell(FG[0],'',{bd:UL}),cell(FG[1],''),cell(FG[2],'',{bd:UL}),cell(FG[3],''),cell(FG[4],'',{bd:UL})],{h:460}),
+    tr([cell(FG[0],r.vyd?'(подпись)  '+r.vyd:'(подпись)',SM),cell(FG[1],''),cell(FG[2],r.prin?'(подпись)  '+r.prin:'(подпись)',SM),cell(FG[3],''),cell(FG[4],r.otch?'(подпись)  '+r.otch:'(подпись)',SM)])
   ]);
   var gap='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
   var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
