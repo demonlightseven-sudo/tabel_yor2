@@ -976,7 +976,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='278';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='279';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5794,7 +5794,7 @@ function nzbDocx(r){
     return ls.map(function(l){ return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>'+(o.jc?'<w:jc w:val="'+o.jc+'"/>':'')+'</w:pPr>'+(l?run(l,o):'')+'</w:p>'; }).join(''); }
   function cell(w,t,o){ o=o||{}; return '<w:tc><w:tcPr><w:tcW w:w="'+w+'" w:type="dxa"/>'+(o.span?'<w:gridSpan w:val="'+o.span+'"/>':'')+(o.bd?'<w:tcBorders>'+o.bd+'</w:tcBorders>':'')+'<w:vAlign w:val="'+(o.va||'center')+'"/></w:tcPr>'+par(t,o)+'</w:tc>'; }
   function tbl(grid,rows,o){ o=o||{}; return '<w:tbl><w:tblPr><w:tblW w:w="'+TW+'" w:type="dxa"/><w:tblLayout w:type="fixed"/>'+(o.bd?'<w:tblBorders>'+o.bd+'<w:insideH w:val="single" w:sz="6" w:color="000000"/><w:insideV w:val="single" w:sz="6" w:color="000000"/></w:tblBorders>':'<w:tblBorders><w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/><w:insideH w:val="nil"/><w:insideV w:val="nil"/></w:tblBorders>')+
-    '<w:tblCellMar><w:top w:w="30" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="30" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+grid.map(function(w){ return '<w:gridCol w:w="'+w+'"/>'; }).join('')+'</w:tblGrid>'+rows.join('')+'</w:tbl>'; }
+    '<w:tblCellMar><w:top w:w="15" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="15" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>'+grid.map(function(w){ return '<w:gridCol w:w="'+w+'"/>'; }).join('')+'</w:tblGrid>'+rows.join('')+'</w:tbl>'; }
   function tr(cells,o){ o=o||{}; return '<w:tr><w:trPr><w:cantSplit/>'+(o.h?'<w:trHeight w:val="'+o.h+'" w:hRule="atLeast"/>':'')+(o.head?'<w:tblHeader/>':'')+'</w:trPr>'+cells.join('')+'</w:tr>'; }
   var UL='<w:bottom w:val="single" w:sz="6" w:color="000000"/>', SM={sz:16,jc:'center',va:'top'};
   var dt=parseYmd(r.date||r.d), dstr=isNaN(dt)?String(r.date||''):'«'+dt.getDate()+'» '+MONTHS_G[dt.getMonth()]+' '+dt.getFullYear()+' г.';
@@ -5808,7 +5808,7 @@ function nzbDocx(r){
   ]);
   var H=['Место работы, задание на смену','Фамилии рабочих','Мероприятия по безопасному ведению работ: схемы, эскизы, отметка о проведении дополнительного инструктажа при выполнении другой работы','Подписи рабочих за получение наряда и инструктажа','Выполнение наряда, состояние механизмов на конец смены'];
   var rows=r.rows.slice(); while(rows.length&&!rows[rows.length-1].some(function(c){ return String(c||'').trim(); })) rows.pop(); while(rows.length<12) rows.push(['','','','','']);
-  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:20,jc:'center'}); }),{head:1,h:900})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],j===3?'':c,{sz:22,va:'center'}); }),{h:454}); }));
+  var body=[tr(H.map(function(h,j){ return cell(W[j],h,{sz:19,jc:'center'}); }),{head:1,h:760})].concat(rows.map(function(row){ return tr(row.map(function(c,j){ return cell(W[j],j===3?'':c,{sz:22,va:'center'}); }),{h:369}); }));
   var main=tbl(W,body,{bd:BD});
   var FG=[1500,3000,1650,3000,3248,3000];
   var foot=tbl(FG,[
@@ -5818,7 +5818,7 @@ function nzbDocx(r){
   var gap='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:rPr><w:sz w:val="16"/></w:rPr><w:t xml:space="preserve"> </w:t></w:r></w:p>';
   var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+
     head+gap+main+gap+foot+
-    '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="680" w:right="720" w:bottom="680" w:left="720" w:header="340" w:footer="340" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    '<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="567" w:right="720" w:bottom="567" w:left="720" w:header="340" w:footer="340" w:gutter="0"/></w:sectPr></w:body></w:document>';
   var styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="ru-RU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>';
   return zipStore({
     '[Content_Types].xml':'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
