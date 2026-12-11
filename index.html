@@ -9,11 +9,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Табель">
+<meta name="apple-mobile-web-app-title" content="УОР №2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Табель</title>
+<title>УОР №2 АРЕ НЭПТ</title>
 <style>
 :root{
   box-sizing:border-box;
@@ -977,7 +977,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='287';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='288';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4266,7 +4266,7 @@ document.addEventListener('click',function(e){
       break;
     }
     case 'lshare': shareText($('lnk').value).then(reportDone); break;
-    case 'jshare': shareText('Табель УОР №2 — приложение участка. Откройте ссылку, выберите отдел, должность и ФИО и войдите: '+$('jlnk').value).then(reportDone); break;
+    case 'jshare': shareText('УОР №2 АРЕ НЭПТ — приложение участка. Откройте ссылку, выберите отдел, должность и ФИО и войдите: '+$('jlnk').value).then(reportDone); break;
     case 'jcopy': copy($('jlnk').value).then(reportDone); break;
     case 'lcopy': copy($('lnk').value).then(reportDone); break;
     case 'soff':
