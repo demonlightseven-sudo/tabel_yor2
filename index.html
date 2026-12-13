@@ -886,6 +886,7 @@ body.vzv #hnav{display:flex}
 .zvhd{position:sticky;top:0;background:var(--line);font-size:12px;font-weight:700;border-top:0;padding:8px 10px}
 .zvgr{padding:7px 10px;border-top:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;color:var(--muted)}
 .zvt2>.zvgr:first-of-type{border-top:0}
+.zvgrb{display:block;width:100%;text-align:left;border-left:0;border-right:0;border-bottom:0;border-radius:0;margin:0;min-height:40px;cursor:pointer;font-family:inherit;line-height:1.35}.zvgrb .zvgar{display:inline-block;width:14px;color:var(--ink)}.zvgrb .zvgn{display:block;font-weight:400;margin-left:18px}
 @media (min-width:700px){.zvr{grid-template-columns:minmax(0,1fr) 120px 100px 110px 100px}}
 .zvr .zvrcv{color:var(--work-t)}
 .zvempty{padding:16px 12px;border:1px dashed var(--line);border-radius:10px;color:var(--muted);font-size:14px}
@@ -977,7 +978,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='288';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='289';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1197,7 +1198,7 @@ function roleClick(a,el){
   if(DAY_A[a]&&!canDay(true)) return false;
   if(PEOPLE_A[a]&&!canPeople(true)) return false;
   if(ADMIN_A[a]&&!isAdmin()){ toast('Доступно только начальнику участка и технику (помощнику)'); return false; }
-  if(r==='rukp'&&!(MONT_A[a]||{bdday:1,mvcopy:1,dtview:1,syncsheet:1,more:1}[a])){ if(a!=='mcell'&&a!=='mdayopen') toast('Только просмотр'); return false; }
+  if(r==='rukp'&&!(MONT_A[a]||{bdday:1,mvcopy:1,dtview:1,syncsheet:1,more:1,zvgr:1,zvo:1,zvdir:1,zvdebt:1,zvr:1,zvzs:1}[a])){ if(a!=='mcell'&&a!=='mdayopen') toast('Только просмотр'); return false; }
   if((a==='mfadd'||a==='mfdel')&&(r==='techu'||r==='mont'||r==='rukp')){ toast('Только просмотр'); return false; }
   return true;
 }
@@ -4705,6 +4706,7 @@ function zvRowHtml(x){
   return '<div class="zvr k-'+k+clk+'><span class="zvp"><span class="zvd" aria-hidden="true"></span>'+esc(x.pos)+(sub.length?'<span class="zvsub">'+sub.join(' · ')+'</span>':'')+'</span>'+
     '<span>'+zvN(x.q)+(x.q!=null?u:'')+'</span><span>'+zvN(x.got)+'</span><span class="zvdebt">'+debt+'</span><span class="zvrcv">'+zvN(x.recv)+'</span></div>';
 }
+var zvUnf={};
 function zvTableHtml(base){
   if(zv.items==null) return '<div class="zvempty">'+(syncOn()?'Загружаю заявки…':'Нет связи с сервером: войдите в приложение, чтобы увидеть заявки.')+'</div>';
   var list=zv.debt?base.filter(zvOpen):base;
@@ -4715,7 +4717,9 @@ function zvTableHtml(base){
   return (zvCanSet()?'<p class="zvhint">Нажмите на позицию, чтобы отметить, сколько пришло: количество запишется в Google-таблицу.</p>':'')+'<div class="zvt2"><div class="zvr zvhd"><span>Позиция</span><span>Заказ</span><span>Пришло</span><span>Остаток</span><span>Получено</span></div>'+
     order.map(function(key){ var it=g[key], x=it[0], z=String(x.z||'Без номера заявки'); /* дата заявки — полностью, с годом (дд.мм.гггг) */
       var dn=zvDirOf(x), head=esc(z)+(zv.obj?'':' · '+esc(x.obj||'—'))+(zv.dir?'':' · '+(dn==='—'?'без направления':esc(dn)))+(x.note&&x.note!==dn?' · '+esc(x.note):'');
-      return '<div class="zvgr">'+head+'</div>'+it.map(zvRowHtml).join(''); }).join('')+'</div>';
+      /* заявки по умолчанию свёрнуты; при поиске — раскрыты, чтобы было видно найденное */
+      var op=!!zvUnf[key]||!!zv.q.trim(), nd=it.filter(zvOpen).length;
+      return '<button type="button" class="zvgr zvgrb" data-a="zvgr" data-k="'+esc(key)+'" aria-expanded="'+op+'"><span class="zvgar" aria-hidden="true">'+(op?'▾':'▸')+'</span> '+head+'<span class="zvgn">'+it.length+' поз.'+(nd?' · с остатком '+nd:' · всё поставлено')+'</span></button>'+(op?it.map(zvRowHtml).join(''):''); }).join('')+'</div>';
 }
 function zvStatusHtml(){
   var t=zv.t?pad(new Date(zv.t).getDate())+'.'+pad(new Date(zv.t).getMonth()+1)+' '+hhmm(zv.t):'';
@@ -4771,6 +4775,7 @@ function zvClick(a,el){
   if(a==='zvo'){ zv.obj=el.dataset.o||''; zvSave(); zvParts(); return; }
   if(a==='zvdir'){ zv.dir=el.dataset.d||''; zv.obj=''; zvSave(); zvParts(); return; }
   if(a==='zvdebt'){ zv.debt=!zv.debt; zvParts(); return; }
+  if(a==='zvgr'){ var gk=el.dataset.k||''; if(zvUnf[gk]) delete zvUnf[gk]; else zvUnf[gk]=1; var zl=$('zvl'); if(zl) zl.innerHTML=zvTableHtml(zvBase()); var nb=null; document.querySelectorAll('#zvl .zvgrb').forEach(function(b){ if(b.dataset.k===gk) nb=b; }); if(nb) nb.focus(); return; }
   if(a==='zvr'){ zvFetch(true); return; }
   if(a==='zvzs'){ var zs=el.dataset.s||''; if(zs!==zv.zs){ zvSave(); zvLoad(zs); zvSave(); var xv=$('xv'); if(xv) xv.innerHTML=zvRender(); zvFetch(false); } return; }
   if(a==='zvimp'){ zvImpPick(); return; }
