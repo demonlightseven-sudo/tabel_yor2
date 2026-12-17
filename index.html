@@ -978,7 +978,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='290';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='291';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1222,6 +1222,9 @@ setInterval(function(){ if(!auth||document.hidden) return; autoAbCheck(); var wa
 var lgSel='', lgDept='';
 var BRIG_NAMES=['Айдинов Пулатжон Азизович','Кавурас Роман Эдуардович','Горбач Евгений Владимирович','Тюрин Даниил Павлович','Шефер Сергей Александрович','Золотницин Владимир Александрович','Стрельцов Иван Александрович','Катруш Павел Сергеевич','Новокрещенов Антон Павлович','Рафиков Вадим Витальевич'];
 var lgUsers=null, lgULoad=false;
+var ulistAt=0, ulistTryAt=0;
+try{ var bn0=JSON.parse(localStorage.getItem('tabel-brig-names')||'null'); if(Array.isArray(bn0)&&bn0.length){ BRIG_NAMES.length=0; bn0.forEach(function(n){ if(typeof n==='string'&&n) BRIG_NAMES.push(n); }); } }catch(e){}
+function ulistTry(n){ if(!auth) return; ulistTryAt=Date.now(); ulistLoad().catch(function(){ if(n<8) setTimeout(function(){ ulistTry(n+1); },20000); }); }
 function lgApiUrl(){
   return fetch('api.json?t='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).catch(function(){ return null; }).then(function(o){
     return o&&typeof o.url==='string'&&CF_RE.test(o.url.trim())?o.url.trim():(CF_RE.test(sync.url||'')?sync.url:API_DEFAULT); });
@@ -1232,7 +1235,7 @@ function ulistLoad(){
     .then(function(r){ return r.json(); }).then(function(j){
       if(!j||!j.ok||!Array.isArray(j.users)) throw new Error('bad');
       var mm=j.users.filter(function(x){ return x.role==='mont'; }).map(function(x){ return x.fio; });
-      if(mm.length){ BRIG_NAMES.length=0; mm.forEach(function(n){ BRIG_NAMES.push(n); }); }
+      if(mm.length){ BRIG_NAMES.length=0; mm.forEach(function(n){ BRIG_NAMES.push(n); }); ulistAt=Date.now(); try{ localStorage.setItem('tabel-brig-names',JSON.stringify(mm)); }catch(e){} try{ brigSelFill(); }catch(e){} }
       return j.users;
     });
 }
@@ -1301,7 +1304,7 @@ function lockedLogout(){
 /* браузер может вписать сохранённый адрес в поле «Табельный №» — убираем */
 function clearAutofill(){ var q=document.getElementById('q'); if(q&&/^https?:|script\.google|\/exec/i.test(q.value)){ q.value=''; ui.q=''; if(auth) render(); } }
 setTimeout(clearAutofill,300); setTimeout(clearAutofill,1500); document.addEventListener('input',function(e){ if(e.target&&e.target.id==='q') setTimeout(clearAutofill,0); },true);
-setTimeout(function(){ if(auth) ulistLoad().catch(function(){}); },2500);
+setTimeout(function(){ ulistTry(0); },2500);
 function logout(msg){ auth=null; saveAuth(); sync.code=''; saveSync(); lgSel=''; showLogin(msg||''); }
 
 function syncOn(){ return !!(sync.url&&sync.code&&okUrl(sync.url)); }
@@ -5625,8 +5628,17 @@ function tkRender(){
       return nb.length?'<h3 class="tbth3">Подали численность, но без наряд-задания ('+nb.length+')</h3><div class="tkgrid">'+nb.map(function(b){ var f=bdStat(b.obj,d,b,null); return '<div class="xcard xs-'+f.lvl+'"><div class="xch"><b>'+esc(b.obj)+'</b> · <b>'+esc(whoBase(b.data.lead))+'</b><span class="xchr"><span class="xok">'+(b.data.n!=null?b.data.n:(b.data.nums||[]).length)+' чел. · '+new Date(b.t).toTimeString().slice(0,5)+'</span></span></div><div class="xchipw">'+f.html+'</div>'+brigMembers(b,d)+ndCompBlock(b,d,b.obj)+ndKinds4(b.obj,d,b,b.data.lead)+'</div>'; }).join('')+'</div>':''; })():'');
   return h;
 }
+/* список бригадиров в форме: пользователи уровня «Бригадир» + все, кто подал численность на этот день (даже если список с сервера не загрузился) */
+function tkBrigOpts(d,tasks){
+  if(Date.now()-ulistAt>600000&&Date.now()-ulistTryAt>30000){ ulistTryAt=Date.now(); ulistLoad().catch(function(){}); }
+  var L=[], seen={}; function add(n){ n=whoBase(n||''); var k=fioKey(n); if(n&&k&&!seen[k]){ seen[k]=1; L.push(n); } }
+  BRIG_NAMES.forEach(add); bdItems(d).forEach(function(x){ if(x.kind==='brig'&&x.data) add(x.data.lead); }); add(tkBrigDraft);
+  L.sort(function(a,b){ return a.localeCompare(b,'ru'); });
+  return L.map(function(n){ var has=tasks.some(function(x){ return fioKey(x.data.brig)===fioKey(n); }); return '<option value="'+esc(n)+'"'+(tkBrigDraft&&fioKey(n)===fioKey(tkBrigDraft)?' selected':'')+'>'+esc(n)+(has?' ✓':'')+'</option>'; }).join('');
+}
+function brigSelFill(){ var s=document.getElementById('tk_brig'); if(!s) return; var d=tkDate||tkDef(), tasks=bdItems(d).filter(function(x){ return x.kind==='task'; }), v=s.value; s.innerHTML='<option value="">— выберите бригадира —</option>'+tkBrigOpts(d,tasks); if(v) s.value=v; }
 function tkFormHtml(d,tasks,obj){
-  return '<div class="tbtf"><label for="tk_brig">Бригадир</label><select id="tk_brig"><option value="">— выберите бригадира —</option>'+BRIG_NAMES.map(function(n){ var has=tasks.some(function(x){ return fioKey(x.data.brig)===fioKey(n); }); return '<option value="'+esc(n)+'"'+(n===tkBrigDraft?' selected':'')+'>'+esc(n)+(has?' ✓':'')+'</option>'; }).join('')+'</select>'+
+  return '<div class="tbtf"><label for="tk_brig">Бригадир</label><select id="tk_brig"><option value="">— выберите бригадира —</option>'+tkBrigOpts(d,tasks)+'</select>'+
     '<label for="tk_obj">Объект</label>'+tkObjSelect('tk_obj',obj)+
     tkItemsForm(obj)+
     '<button class="tbtdl" data-a="tksend">Выдать наряд-задание</button><p class="note" id="tk_msg"></p></div>';
