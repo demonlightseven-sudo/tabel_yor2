@@ -978,7 +978,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='291';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='292';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -2998,7 +2998,7 @@ function memoHdrPush(){
 }
 /* ответственные за организацию, безопасность работ и табель — одни и те же для РФ и АРЕ.
    На сайте только табельные номера; ФИО и должности берутся из списка людей табеля РФ на телефоне. */
-var MEMO_RESP_NUMS=['6036','6148','6721'];
+var MEMO_RESP_NUMS=['6036','6148','0761','6721'];
 function memoResps(){
   return MEMO_RESP_NUMS.map(function(n){ return root.books.rf.people.filter(function(p){ return p.num&&normNum(p.num)===normNum(n); })[0]; }).filter(Boolean);
 }
@@ -3426,7 +3426,7 @@ var ND_TITLE={hz:'Наряд-допуск на опасные работы',fire
 var ND_FILE={hz:'Опасные',fire:'Огневые',lift:'ПС',conc:'Бетонные'};
 var ND_TPL={hz:'nd-hz.json',fire:'nd-fire.json',lift:'nd-lift.json'};   // для каких нарядов уже есть бланк
 var ND_KEY='tabel-nd-v1';
-var ND_ISSUER='Head of the site Tiurin V.P.', ND_FM=['Site Foreman Borodin M.K.','Site Foreman Glushko V.N.'], ND_FMS=['Borodin M.K.','Glushko V.N.'];
+var ND_ISSUER='Head of the site Tiurin V.P.', ND_FM=['Site Foreman Borodin M.K.','Site Foreman Glushko V.N.','Site Foreman Zagorskii A.S.'], ND_FMS=['Borodin M.K.','Glushko V.N.','Zagorskii A.S.'];
 /* постоянные ответственные: выдающий — всегда начальник участка; руководитель работ и инструктаж — один из двух мастеров */
 function ndFix(k,f,v){
   if(f==='issuer') return ND_ISSUER;
@@ -3859,7 +3859,7 @@ function isCrane(tech){ return /crane/i.test(String(tech||'')); }
 function slNeed(k,tech){ return k==='lift'&&isCrane(tech)&&slAny(); }
 function ndPeopleK(k,tech){ var a=ndPeople(); return slNeed(k,tech)?a.filter(function(x){ return isSling(x.b,x.p.num); }):a; }
 /* ответственный производитель работ по наряду на подъёмные механизмы с краном — только эти люди */
-var CRANE_EXEC=['Глушко Вячеслав','Бородин Максим','Горбач Евгений','Кавурас Роман','Шефер Сергей','Айдинов Пулатжон','Тюрин Даниил','Стрельцов Иван'];
+var CRANE_EXEC=['Глушко Вячеслав','Загорский Александр','Бородин Максим','Горбач Евгений','Кавурас Роман','Шефер Сергей','Айдинов Пулатжон','Тюрин Даниил','Стрельцов Иван'];
 function latN(s){ return tbtLat(String(s||'')).toLowerCase().replace(/yu/g,'iu').replace(/ya/g,'ia').replace(/y/g,'i').replace(/[^a-z\s.]/g,' '); }
 function craneExecOk(exec){
   var e=latN(exec), toks=e.split(/[\s.]+/).filter(Boolean);
