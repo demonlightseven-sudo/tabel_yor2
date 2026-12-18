@@ -978,7 +978,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='292';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='293';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1100,7 +1100,8 @@ function load(){
   return blankRoot();
 }
 /* во всех списках — по возрастанию табельного номера; без номера — в конце, по алфавиту */
-function numKey(n){ var d=String(n==null?'':n).replace(/\D/g,''); return d?Number(d):Infinity; }
+/* «Б/Н1», «Б/Н2»… — временный номер, пока табельного нет: такие люди идут в конце списка */
+function numKey(n){ var s=String(n==null?'':n); if(/^\s*Б\s*\/?\s*Н/i.test(s)){ var b=s.replace(/\D/g,''); return 1e9+(b?Number(b):0); } var d=s.replace(/\D/g,''); return d?Number(d):Infinity; }
 function byNum(a,b){
   var x=numKey(a.num), y=numKey(b.num);
   if(x!==y) return x<y?-1:1;
