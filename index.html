@@ -788,6 +788,7 @@ body.vmonth.mq .row2 input{min-width:110px}
 
 .nsub{margin-top:12px}
 .tknsub{margin:0 0 12px}.tknsub .nsub{margin-top:0}
+.mvurl.yavst{user-select:auto;-webkit-user-select:auto;word-break:normal;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:14px}
 .nsub>summary .tbth3{font-size:16px}
 .nsg{margin:6px 0 4px}
 .nsg>b{font-size:13px;color:var(--muted)}
@@ -979,7 +980,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='294';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='295';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1200,7 +1201,7 @@ function roleClick(a,el){
   if(DAY_A[a]&&!canDay(true)) return false;
   if(PEOPLE_A[a]&&!canPeople(true)) return false;
   if(ADMIN_A[a]&&!isAdmin()){ toast('Доступно только начальнику участка и технику (помощнику)'); return false; }
-  if(r==='rukp'&&!(MONT_A[a]||{bdday:1,mvcopy:1,dtview:1,syncsheet:1,more:1,zvgr:1,zvo:1,zvdir:1,zvdebt:1,zvr:1,zvzs:1}[a])){ if(a!=='mcell'&&a!=='mdayopen') toast('Только просмотр'); return false; }
+  if(r==='rukp'&&!(MONT_A[a]||{bdday:1,mvcopy:1,yavxls:1,dtview:1,syncsheet:1,more:1,zvgr:1,zvo:1,zvdir:1,zvdebt:1,zvr:1,zvzs:1}[a])){ if(a!=='mcell'&&a!=='mdayopen') toast('Только просмотр'); return false; }
   if((a==='mfadd'||a==='mfdel')&&(r==='techu'||r==='mont'||r==='rukp')){ toast('Только просмотр'); return false; }
   return true;
 }
@@ -4140,7 +4141,7 @@ document.addEventListener('click',function(e){
   if(a.indexOf('zv')===0){ zvClick(a,el); return; }
   if(a==='ndapply'||a==='ndmanual'){ ndApplyComp(el.dataset.id,el.dataset.d,a==='ndmanual'?'manual':'file'); return; }
   if(a==='ndrenew'){ ndRenew(el.dataset.id,el.dataset.d); return; }
-  if(a==='bdobj'||a==='tkack'||a==='brgsend'||a==='tksend'||a==='tkdel'||a==='tkday'||a==='bdday'||a==='tmday'||a==='ktusave'||a==='ndfrom'||a==='ndtbt'||a==='tkdone'||a==='tkdoneedit'||a==='tkrep'||a==='tkall'||a==='tkirow'||a==='tkidel'||a==='tkwadd'||a==='tkwdel'||a==='brgpick'||a==='brgpk'||a==='brgpickadd'||a==='xdpick'||a==='xdshift'||a==='xdtoday'||a==='mvcopy'||/^dt/.test(a)){ xClick(a,el); return; }
+  if(a==='bdobj'||a==='tkack'||a==='brgsend'||a==='tksend'||a==='tkdel'||a==='tkday'||a==='bdday'||a==='tmday'||a==='ktusave'||a==='ndfrom'||a==='ndtbt'||a==='tkdone'||a==='tkdoneedit'||a==='tkrep'||a==='tkall'||a==='tkirow'||a==='tkidel'||a==='tkwadd'||a==='tkwdel'||a==='brgpick'||a==='brgpk'||a==='brgpickadd'||a==='xdpick'||a==='xdshift'||a==='xdtoday'||a==='mvcopy'||a==='yavxls'||/^dt/.test(a)){ xClick(a,el); return; }
   switch(a){
     case 'book': if(root.cur!==el.dataset.b){ root.cur=el.dataset.b; save(); ui.q=''; $('q').value=''; ui.open={}; clearMsg(); render(); window.scrollTo(0,0); pull(); } break;
     case 'date': sheetDate(); break;
@@ -6136,6 +6137,91 @@ function mvTokGet(){
   mvTokBusy=true;
   call({action:'mvtok'}).then(function(j){ mvTokBusy=false; if(j&&j.t){ mvLink=location.origin+location.pathname+'?mv='+j.t+'&d='+j.d; mvLinkD=j.d; if(ui.view==='board') renderX(); } },function(){ mvTokBusy=false; });
 }
+/* ---- доска руководителя: «Сводный отчёт по явочной численности» (Excel по образцу; заполняется только УОР №2) ---- */
+var YAV_OBJS=['11UZU','13UZU','13UYE','91UYE','91UYF'], yavTpl=null, yavBusy=false;
+function yavReady(d){ var t=today(); if(d<t) return 1; if(d>t) return -1; var n=new Date(); return n.getHours()*60+n.getMinutes()>=510?1:0; }
+function yavData(d){
+  var rf=bookDay('rf',d), ar=bookDay('are',d), items=bdItems(d), map={}, tk={}, R={}, order=YAV_OBJS.slice();
+  items.forEach(function(x){ if(x.kind!=='brig'||!x.data) return; var pk=x.data.pk||{};
+    var put=function(n){ n=normNum(n||''); if(!n||n==='0') return; var k=pk[n]?pk[n]+'|'+n:n; if(!map[k]) map[k]=x.obj; };
+    (x.data.nums||[]).forEach(put); if(x.data.lnum) put(x.data.lnum); var lp=personByFio(whoBase(x.data.lead||'')); if(lp&&lp.num) put(lp.num); });
+  items.forEach(function(x){ if(x.kind!=='task'||!x.obj) return; var k=fioKey(nzbFio(tkIssuer(x))); if(k&&!tk[k]) tk[k]=x.obj; });
+  var row=function(o){ if(!R[o]){ R[o]={o:o,aw:0,ai:0,rw:0,ri:0}; if(order.indexOf(o)<0) order.push(o); } return R[o]; };
+  YAV_OBJS.forEach(row);
+  var NO='Без объекта', no=0;
+  ['rf','are'].forEach(function(b){ var bb=root.books[b], day=(bb.records||{})[d]||{};
+    bb.people.forEach(function(p){ if(p.archived||firedGone(p,d)) return; var r=day[p.id]; if(!r||r.s!=='work') return;
+      var n=p.num?normNum(p.num):'', itr=ITR_RE.test(p.role||''), o=(n&&(map[b+'|'+n]||map[n]))||(itr&&tk[fioKey(p.name)])||'';
+      if(!o){ o=NO; no++; }
+      row(o)[(b==='are'?'a':'r')+(itr?'i':'w')]++; }); });
+  if(R[NO]){ order.splice(order.indexOf(NO),1); order.push(NO); }
+  return {d:d,list:rf.list+ar.list,work:rf.work+ar.work,ab:rf.ab+ar.ab,vac:rf.pl+ar.pl+rf.ul+ar.ul,sick:rf.sick+ar.sick,rows:order.map(function(o){ return R[o]; }),no:no};
+}
+function yavSheet(D){
+  var n=D.rows.length, r0=6, out=[], merges=[], blocks=[];
+  var c=function(col,r,s,v,f){ var a=col+r; if(f) return '<c r="'+a+'" s="'+s+'"><f>'+f+'</f><v>'+(v||0)+'</v></c>'; if(v==null||v==='') return '<c r="'+a+'" s="'+s+'"/>';
+    if(typeof v==='number') return '<c r="'+a+'" s="'+s+'"><v>'+v+'</v></c>'; return '<c r="'+a+'" s="'+s+'" t="inlineStr"><is><t>'+xesc(v)+'</t></is></c>'; };
+  var hdr='<row r="1" ht="28" customHeight="1"><c r="A1" s="36" t="s"><v>0</v></c>'+'BCDEFGH'.split('').map(function(x){ return c(x,1,37); }).join('')+'<c r="I1" s="39" t="s"><v>1</v></c>'+c('J',1,39)+c('K',1,39)+c('L',1,40)+'</row>'+
+    '<row r="2" ht="15.5" customHeight="1"><c r="A2" s="47"><v>'+D.serial+'</v></c>'+'BCDEFG'.split('').map(function(x){ return c(x,2,48); }).join('')+c('H',2,49)+'<c r="I2" s="43" t="s"><v>2</v></c>'+c('J',2,44)+'<c r="K2" s="43" t="s"><v>3</v></c>'+c('L',2,44)+'</row>'+
+    '<row r="3" ht="16" customHeight="1">'+c('A',3,50)+'BCDEFG'.split('').map(function(x){ return c(x,3,51); }).join('')+c('H',3,52)+c('I',3,45)+c('J',3,46)+c('K',3,45)+c('L',3,46)+'</row>'+
+    '<row r="4" ht="26.5" customHeight="1">'+[['A',29,4],['B',29,5],['C',41,6],['D',32,7],['E',42,8],['F',35,9],['G',34,10],['H',29,11],['I',53,12],['J',53,13],['K',53,12],['L',53,13]].map(function(x){ return '<c r="'+x[0]+'4" s="'+x[1]+'" t="s"><v>'+x[2]+'</v></c>'; }).join('')+'</row>'+
+    '<row r="5" ht="9" hidden="1" customHeight="1">'+'ABCDEFGH'.split('').map(function(x){ return c(x,5,10); }).join('')+'IJKL'.split('').map(function(x){ return c(x,5,54); }).join('')+'</row>';
+  /* блок участка: name — индекс общей строки или текст; objs — строки расстановки; v — значения B,D,E,G; fc — формулы в «Явка» и «Выходной» */
+  var T={aw:0,ai:0,rw:0,ri:0,B:0,C:0,D:0,E:0,F:0,G:0};
+  function block(nameS,rows,v,fc,last){
+    var a=r0, b=r0+rows.length-1, sum=0; rows.forEach(function(x){ sum+=(x.aw||0)+(x.ai||0)+(x.rw||0)+(x.ri||0); T.aw+=x.aw||0; T.ai+=x.ai||0; T.rw+=x.rw||0; T.ri+=x.ri||0; });
+    var st=last?{C:14,D:18,E:55,F:31,G:33}:{C:22,D:9,E:20,F:13,G:21};
+    var B=v?v.B:null, Dv=v?v.D:null, E=v?v.E:null, G=v?v.G:null, F=fc?(B||0)-sum-(Dv||0)-(E||0)-(G||0):null;
+    if(fc){ T.C+=sum; T.F+=F; } T.B+=B||0; T.D+=Dv||0; T.E+=E||0; T.G+=G||0;
+    rows.forEach(function(x,i){ var r=a+i, first=i===0, end=i===rows.length-1, ht=x.ht||20, s;
+      s='<row r="'+r+'" ht="'+ht+'" customHeight="1">';
+      if(first) s+=(typeof nameS==='number'?'<c r="A'+r+'" s="11" t="s"><v>'+nameS+'</v></c>':c('A',r,11,nameS))+c('B',r,28,B)+(fc?c('C',r,st.C,sum,'SUM(I'+a+':L'+b+')'):c('C',r,st.C))+c('D',r,st.D,Dv)+c('E',r,st.E,E)+(fc?c('F',r,st.F,F,'B'+a+'-C'+a+'-D'+a+'-E'+a+'-G'+a):c('F',r,st.F))+c('G',r,st.G,G);
+      else if(end&&last) s+=c('A',r,10)+c('B',r,10)+c('C',r,15)+c('D',r,12)+c('E',r,15)+c('F',r,12)+c('G',r,12);
+      else s+='ABCDEFG'.split('').map(function(q){ return c(q,r,end?10:12); }).join('');
+      var hs=end&&last?3:2, ns=end&&last?5:4, z=function(q){ return q?q:null; };
+      s+=(typeof x.o==='number'?'<c r="H'+r+'" s="'+hs+'" t="s"><v>'+x.o+'</v></c>':c('H',r,hs,x.o))+c('I',r,ns,z(x.aw))+c('J',r,ns,z(x.ai))+c('K',r,ns,z(x.rw))+c('L',r,ns,z(x.ri))+'</row>';
+      out.push(s); });
+    if(b>a) 'ABCDEFG'.split('').forEach(function(q){ merges.push(q+a+':'+q+b); });
+    blocks.push([a,b]); r0=b+1;
+  }
+  block(14,D.rows,{B:D.list,D:D.ab,E:D.vac,G:D.sick},true);
+  block(20,[{o:21},{o:22},{o:23}],null,false);
+  block(24,[{o:25},{o:26,ht:23}],null,false);
+  block(27,[{o:25},{o:26},{o:18}],null,false,true);
+  var t=r0, e=t-1, S=function(q){ return 'SUM('+q+'6:'+q+e+')'; };
+  out.push('<row r="'+t+'" ht="14.5" customHeight="1"><c r="A'+t+'" s="23" t="s"><v>29</v></c>'+c('B',t,19,T.B,S('B'))+c('C',t,26,T.C,S('C'))+c('D',t,27,T.D,S('D'))+c('E',t,16,T.E,S('E'))+c('F',t,30,T.F,S('F'))+c('G',t,17,T.G,S('G'))+'<c r="H'+t+'" s="38" t="s"><v>28</v></c>'+c('I',t,6,T.aw,S('I'))+c('J',t,6,T.ai,S('J'))+c('K',t,6,T.rw,S('K'))+c('L',t,6,T.ri,S('L'))+'</row>'+
+    '<row r="'+(t+1)+'" ht="15.5" customHeight="1">'+c('A',t+1,24)+'BCDEFGH'.split('').map(function(q){ return c(q,t+1,12); }).join('')+'IJKL'.split('').map(function(q){ return c(q,t+1,7); }).join('')+'</row>'+
+    '<row r="'+(t+2)+'" ht="15" customHeight="1">'+c('A',t+2,25)+c('B',t+2,10)+'CDEFG'.split('').map(function(q){ return c(q,t+2,15); }).join('')+c('H',t+2,10)+'IJKL'.split('').map(function(q){ return c(q,t+2,8); }).join('')+'</row>');
+  'ABCDEFGHIJKL'.split('').forEach(function(q){ merges.push(q+t+':'+q+(t+2)); });
+  ['A1:H1','I1:L1','A2:H3','I2:J3','K2:L3'].concat('ABCDEFGHIJKL'.split('').map(function(q){ return q+'4:'+q+'5'; })).forEach(function(m){ merges.push(m); });
+  return {last:t+2, xml:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="A1:L'+(t+2)+'"/><sheetViews><sheetView tabSelected="1" zoomScaleNormal="100" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="14.5"/><cols><col min="1" max="1" width="31.90625" style="1" customWidth="1"/><col min="2" max="7" width="15.08984375" style="1" customWidth="1"/><col min="8" max="8" width="14" style="1" customWidth="1"/><col min="9" max="12" width="10.6328125" style="1" customWidth="1"/></cols><sheetData>'+hdr+out.join('')+'</sheetData><mergeCells count="'+merges.length+'">'+merges.map(function(m){ return '<mergeCell ref="'+m+'"/>'; }).join('')+'</mergeCells><pageMargins left="0.75" right="0.75" top="1" bottom="1" header="0.5" footer="0.5"/><pageSetup paperSize="9" fitToHeight="0" orientation="landscape"/></worksheet>'};
+}
+function yavBuild(tpl,D){
+  var a=D.d.split('-'); D.serial=Math.round(Date.UTC(Number(a[0]),Number(a[1])-1,Number(a[2]))/86400000)+25569;
+  var sh=yavSheet(D), files={}; Object.keys(tpl.files).forEach(function(k){ files[k]=tpl.files[k]; });
+  files['xl/workbook.xml']=files['xl/workbook.xml'].split('$L$21').join('$L$'+sh.last);
+  files['xl/worksheets/sheet1.xml']=sh.xml;
+  return files;
+}
+function yavGo(){
+  if(yavBusy) return; var d=bdDate||today(), rd=yavReady(d);
+  if(rd<0){ toast('На этот день явки ещё нет'); return; }
+  yavBusy=true; toast('Готовлю таблицу явочной численности…');
+  var pulls=syncOn()?['rf','are'].map(function(b){ return call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); if(mergePull(b,d,j.items||[])) save(); }).catch(function(){}); }):[];
+  if(syncOn()) pulls.push(call({action:'bget',d:d}).then(function(j){ bdCache[d]={items:j.items||[],at:Date.now()}; }).catch(function(){}));
+  var tp=yavTpl?Promise.resolve(yavTpl):fetch('yav.json',{cache:'no-cache'}).then(function(r){ if(!r.ok) throw new Error('notpl'); return r.json(); }).then(function(j){ yavTpl=j; return j; });
+  Promise.all(pulls).then(function(){ return tp; }).then(function(tpl){
+    var D=yavData(d), z=zipStore(yavBuild(tpl,D)), mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', blob=z instanceof Blob?z:new Blob([z],{type:mime}), a=d.split('-'), name='Явочная_численность_'+a[2]+'_'+a[1]+'_'+a[0]+'.xlsx';
+    return saveFile(name,mime,blob).then(function(r){ yavBusy=false; if(r==='cancel') return;
+      toast('Готово: '+name+(D.no?' · без объекта: '+D.no+' чел. (не поданы в бригады)':'')+(rd===0?' · до 08:30 данные предварительные':'')); });
+  }).catch(function(){ yavBusy=false; toast('Не удалось подготовить таблицу. Нужен интернет при первом запуске.'); });
+}
+function yavBoxHtml(d){
+  var rd=yavReady(d), dm=ndDmy(d);
+  return '<div class="mvbox"><span class="mvurl yavst">Явочная численность на '+esc(dm)+' — '+(rd>0?'<b class="xok">готова к выгрузке</b>':rd===0?'<b>будет готова в 08:30</b>, сейчас данные предварительные':'день ещё не наступил')+'</span><button type="button" class="primary" data-a="yavxls">⬇ Явочная численность (Excel)</button></div>';
+}
+setInterval(function(){ try{ if(!auth||document.hidden) return; var r=role(); if(!(r==='nach'||r==='tech'||r==='rukp')) return; var n=new Date(); if(n.getHours()*60+n.getMinutes()<510) return; var k='tabel-yav|'+today(); if(localStorage.getItem(k)) return; localStorage.setItem(k,'1'); if(n.getHours()<12) toast('Явочная численность на сегодня готова к выгрузке — доска руководителя'); if(ui.view==='board') renderX(); }catch(e){} },60000);
+
 function mvCopy(){
   var i=$('mvurl');
   if(!mvLink||mvLinkD!==today()){ mvLink=''; mvTokGet(); toast('Готовлю ссылку — нажмите ещё раз через секунду'); return; }
@@ -6218,8 +6304,8 @@ function bdRender(){
   var rf=bookDay('rf',d), ar=bookDay('are',d), tot={}; cols.forEach(function(c){ tot[c[0]]=rf[c[0]]+ar[c[0]]; });
   var hn=$('hnav'); if(hn) hn.innerHTML=navDate('bdday',d);
   if(MON) return monHtml(d,rf,ar,tot);
-  setTimeout(mvPushAtt,0); setTimeout(mvTokGet,0);
-  var h='<div class="mvbox">'+(mvLink&&mvLinkD===today()?'<span id="mvurl" class="mvurl" title="Ссылка для просмотра — действует только сегодня">'+esc(mvLink)+'</span>':'')+'<button type="button" class="primary" data-a="mvcopy">🔗 Скопировать ссылку для просмотра</button></div>'+
+  setTimeout(mvPushAtt,0);
+  var h=yavBoxHtml(d)+
     '<div class="xjrow">'+bdStatsHtml(rf,ar,tot)+abDashHtml(d)+'</div>';
   /* 2. наряд-задания по бригадирам и поданная ими численность */
   var items=bdItems(d), brigs=items.filter(function(x){ return x.kind==='brig'; }), tasks=items.filter(function(x){ return x.kind==='task'; }), usedB={};
@@ -6360,6 +6446,7 @@ function ndFromBrig(k,obj,d,bid,lead){
 function xClick(a,el){
   if(a==='bdobj'){ bdObjSel=el.dataset.o||''; try{ localStorage.setItem('tabel-bdobj',bdObjSel); }catch(e){} renderX(); return; }
   if(a==='mvcopy'){ mvCopy(); return; }
+  if(a==='yavxls'){ yavGo(); return; }
   if(a==='brgpk'){ var ob=brgSt(), d0=today(), m0=bdItems(d0).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d0); })[0]; ob.pk=Object.assign({},(m0&&m0.data&&m0.data.pk)||{},ob.pk||{}); ob.pk[el.dataset.n]=el.dataset.b; brgSave(ob); renderX(); return; }
   if(a==='brgpick'){ brgPickToggle(el.dataset.f,el.dataset.v,false); return; }
   if(a==='brgpickadd'){ var bi=$('brgadd_'+el.dataset.f), bv=bi?bi.value.trim():''; if(!bv){ toast('Впишите, что добавить'); return; } brgPickToggle(el.dataset.f,bv,true); return; }
