@@ -787,6 +787,7 @@ body.vmonth.mq .row2 input{min-width:110px}
 .tmls{display:block;color:var(--muted);font-size:11px;font-weight:400}
 
 .nsub{margin-top:12px}
+.tknsub{margin:0 0 12px}.tknsub .nsub{margin-top:0}
 .nsub>summary .tbth3{font-size:16px}
 .nsg{margin:6px 0 4px}
 .nsg>b{font-size:13px;color:var(--muted)}
@@ -978,7 +979,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='293';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='294';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -5620,10 +5621,10 @@ function tkRender(){
     var gone=bdRaw(d).filter(function(x){ return x.kind==='task'&&x.data&&x.data.into&&fioKey(x.data.brig)===fioKey(sync.who); });
     return '<h2 class="dh2">Наряд-задание</h2>'+ndWarnMont(today())+gone.map(function(x){ return '<p class="xdnote">Ваше наряд-задание на '+esc(dmyLong(d))+' добавлено в наряд-задание бригадира <b>'+esc(whoBase(x.data.intoBrig||''))+'</b> — вы работаете в его наряде-допуске, он отвечает за выполнение.</p>'; }).join('')+(tasks.length?tasks.map(tkCard).join(''):'<p class="note">Заданий на этот день нет.</p>'); }
   var o=brgSt(), obj=tkObjDraft||o.tobj||ND_OBJS[0];
-  if(wsOn()) return wsRight(d,tasks,obj);
+  if(wsOn()) return tkNsub(d)+wsRight(d,tasks,obj);
   var h=narSwHtml('task')+'<h2 class="dh2">Наряд-задание</h2>'+
     (d===addDays(today(),1)?'<p class="note">Задания выдаются сегодня на завтра. Завтра бригадир подаст численность бригады по своему заданию.</p>':(d<today()?'<p class="xno">Прошедший день</p>':''))+
-    '<div class="tktop">'+tkFormHtml(d,tasks,obj)+tkStatsHtml(d)+'</div>'+
+    '<div class="tktop">'+tkFormHtml(d,tasks,obj)+tkStatsHtml(d)+'</div>'+tkNsub(d)+
     '<h3 class="tbth3">Выдано на '+esc(dmyLong(d))+' ('+tasks.length+')</h3>'+(tasks.length?'<div class="tkgrid">'+tasks.map(tkCard).join('')+'</div>':'<p class="note">Пока нет.</p>')+
     (ndOk()?(function(){ var nb=bdItems(d).filter(function(x){ return x.kind==='brig'&&!tasks.some(function(t){ return fioKey(t.data.brig)===fioKey(x.data.lead); }); });
       return nb.length?'<h3 class="tbth3">Подали численность, но без наряд-задания ('+nb.length+')</h3><div class="tkgrid">'+nb.map(function(b){ var f=bdStat(b.obj,d,b,null); return '<div class="xcard xs-'+f.lvl+'"><div class="xch"><b>'+esc(b.obj)+'</b> · <b>'+esc(whoBase(b.data.lead))+'</b><span class="xchr"><span class="xok">'+(b.data.n!=null?b.data.n:(b.data.nums||[]).length)+' чел. · '+new Date(b.t).toTimeString().slice(0,5)+'</span></span></div><div class="xchipw">'+f.html+'</div>'+brigMembers(b,d)+ndCompBlock(b,d,b.obj)+ndKinds4(b.obj,d,b,b.data.lead)+'</div>'; }).join('')+'</div>':''; })():'');
@@ -5638,6 +5639,8 @@ function tkBrigOpts(d,tasks){
   return L.map(function(n){ var has=tasks.some(function(x){ return fioKey(x.data.brig)===fioKey(n); }); return '<option value="'+esc(n)+'"'+(tkBrigDraft&&fioKey(n)===fioKey(tkBrigDraft)?' selected':'')+'>'+esc(n)+(has?' ✓':'')+'</option>'; }).join('');
 }
 function brigSelFill(){ var s=document.getElementById('tk_brig'); if(!s) return; var d=tkDate||tkDef(), tasks=bdItems(d).filter(function(x){ return x.kind==='task'; }), v=s.value; s.innerHTML='<option value="">— выберите бригадира —</option>'+tkBrigOpts(d,tasks); if(v) s.value=v; }
+/* «Наряды» у прораба: кто пришёл (по табелю), но не подан ни в одну бригаду — тот же блок, что на доске руководителя */
+function tkNsub(d){ if(!ndOk()||d>today()) return ''; try{ if(typeof bdPullDay==='function') bdPullDay(d); return '<div class="tknsub">'+nsubHtml(d,bdItems(d).filter(function(x){ return x.kind==='brig'; }))+'</div>'; }catch(e){ return ''; } }
 function tkFormHtml(d,tasks,obj){
   return '<div class="tbtf"><label for="tk_brig">Бригадир</label><select id="tk_brig"><option value="">— выберите бригадира —</option>'+tkBrigOpts(d,tasks)+'</select>'+
     '<label for="tk_obj">Объект</label>'+tkObjSelect('tk_obj',obj)+
