@@ -980,7 +980,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='295';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='296';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1522,12 +1522,12 @@ function applyGone(g){
   toast('Удалены навсегда (в таблице): '+(names.length>3?names.length+' чел.':names.join(', ')));
 }
 /* забрать отметки за открытый день; побеждает более поздняя запись */
-/* кого не отметили сегодня до 09:00 — автоматически «Прогул».
+/* кого не отметили сегодня до 08:30 — автоматически «Прогул».
    Не трогаем: ночной график, выходной/праздник по графику, уволенных, архив. Делает телефон начальника участка, техника или прораба — один раз в день, после свежей загрузки отметок с сервера */
 var autoAbBusy=false;
 function autoAbCheck(){
   var r0=role(); if(!(r0==='nach'||r0==='tech'||r0==='prorab')||!syncOn()||autoAbBusy||MV) return;
-  if(new Date().getHours()<9) return;
+  var n0=new Date(); if(n0.getHours()*60+n0.getMinutes()<510) return;   /* с 08:30 */
   var d=today(), k='tabel-autoab|'+d; try{ if(localStorage.getItem(k)) return; }catch(e){ return; }
   autoAbBusy=true;
   Promise.all(['rf','are'].map(function(b){ return call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); mergePull(b,d,j.items||[]); }); })).then(function(){
@@ -1538,7 +1538,7 @@ function autoAbCheck(){
       if(!Object.keys(day).length) delete bb.records[d]; });
     try{ localStorage.setItem(k,String(n)); }catch(e){}
     autoAbBusy=false; save();
-    if(n){ render(); toast('Не отмечены до 9:00 — проставлен прогул: '+n+' чел. (кроме ночного графика и выходных по графику)'); scheduleFlush(300); }
+    if(n){ render(); toast('Не отмечены до 8:30 — проставлен прогул: '+n+' чел. (кроме ночного графика и выходных по графику)'); scheduleFlush(300); }
   }).catch(function(){ autoAbBusy=false; });
 }
 setTimeout(function(){ if(auth) autoAbCheck(); },8000);
@@ -6205,6 +6205,8 @@ function yavBuild(tpl,D){
 }
 function yavGo(){
   if(yavBusy) return; var d=bdDate||today(), rd=yavReady(d);
+  /* сегодня после 08:30: сначала проставить прогул неотмеченным, если этого ещё не сделал ни один телефон */
+  if(d===today()&&rd>0&&!yavGo.ab){ var ak=null; try{ ak=localStorage.getItem('tabel-autoab|'+d); }catch(e){ ak='x'; } if(!ak){ yavGo.ab=1; autoAbCheck(); toast('Проставляю прогул неотмеченным…'); setTimeout(yavGo,4000); return; } }
   if(rd<0){ toast('На этот день явки ещё нет'); return; }
   yavBusy=true; toast('Готовлю таблицу явочной численности…');
   var pulls=syncOn()?['rf','are'].map(function(b){ return call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); if(mergePull(b,d,j.items||[])) save(); }).catch(function(){}); }):[];
