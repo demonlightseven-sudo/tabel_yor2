@@ -981,7 +981,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='297';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='298';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -6249,11 +6249,12 @@ function bdayBoxHtml(){
   memoHdrFetch(); var t=today(), all=bdayAll(), L=[];
   for(var i=0;i<=7;i++){ (function(i){ var ds=addDays(t,i), md=ds.slice(5);
     ['rf','are'].forEach(function(b){ var m=all[b]||{}; root.books[b].people.forEach(function(p){ if(p.archived||!p.num||firedOn(p,t)) return; var v=m[normNum(p.num)]; if(!v||v.slice(5)!==md) return;
+      if(planOff(p,ds)===true) return;   /* в этот день у человека выходной по графику — не показываем */
       L.push({i:i,ds:ds,b:b,p:p,age:Number(ds.slice(0,4))-Number(v.slice(0,4))}); }); }); })(i); }
   var n0=L.filter(function(x){ return x.i===0; }).length;
   var rows=L.map(function(x){ var a=x.ds.split('-');
     return '<div class="bdayr'+(x.i===0?' now':'')+'"><span class="bdd">'+(x.i===0?'сегодня':x.i===1?'завтра':a[2]+'.'+a[1]+', '+WD[parseYmd(x.ds).getDay()])+'</span><span class="bdn"><b>'+esc(x.p.name)+'</b><small>'+esc(BOOKS[x.b]+' · таб. № '+x.p.num+(x.p.role?' · '+x.p.role:'')+(x.age>0?' · '+(x.i===0?'исполнилось ':'исполнится ')+x.age:''))+'</small></span></div>'; }).join('');
-  return '<div class="dtbox bdaybox"><h3 class="tbth3">Дни рождения: сегодня — <span class="'+(n0?'xok':'')+'">'+n0+'</span>, за 7 дней вперёд — '+(L.length-n0)+'</h3>'+(rows||'<p class="note">Сегодня и в ближайшие 7 дней дней рождения нет.</p>')+'</div>';
+  return '<div class="dtbox bdaybox"><h3 class="tbth3">Дни рождения: сегодня — <span class="'+(n0?'xok':'')+'">'+n0+'</span>, за 7 дней вперёд — '+(L.length-n0)+'</h3>'+(rows||'<p class="note">Сегодня и в ближайшие 7 дней дней рождения нет.</p>')+'<p class="note" style="margin:8px 0 0">Только те, у кого в день рождения рабочий день по графику.</p></div>';
 }
 function mvCopy(){
   var i=$('mvurl');
