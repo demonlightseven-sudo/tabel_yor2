@@ -788,6 +788,7 @@ body.vmonth.mq .row2 input{min-width:110px}
 
 .nsub{margin-top:12px}
 .tknsub{margin:0 0 12px}.tknsub .nsub{margin-top:0}
+.bdaybox{margin-top:12px}.bdayr{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.bdaybox h3+.bdayr{border-top:0}.bdayr .bdd{flex:0 0 76px;font-variant-numeric:tabular-nums;opacity:.75}.bdayr .bdn{min-width:0}.bdayr small{display:block;opacity:.7;font-size:12px}.bdayr.now .bdd{opacity:1;font-weight:700}
 .mvurl.yavst{user-select:auto;-webkit-user-select:auto;word-break:normal;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:14px}
 .nsub>summary .tbth3{font-size:16px}
 .nsg{margin:6px 0 4px}
@@ -980,7 +981,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='296';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='297';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -2550,6 +2551,7 @@ function formHtml(p){
     '<div class="fld"><label for="f_role">Профессия или должность</label><input type="text" id="f_role" maxlength="120" value="'+esc(p.role||'')+'" autocomplete="off"></div>'+
     '<div class="fld"><label class="slchk" for="f_sl"><input type="checkbox" id="f_sl"'+(p.num&&isSling(root.cur,p.num)?' checked':'')+'> Удостоверение стропальщика</label><small class="note">Допуск к работе с подъёмными механизмами. Только эти люди попадают в наряд-допуск на подъёмные механизмы. Нужен табельный номер.</small></div>'+
     '<div class="fld"><label for="f_sched">График работы</label><select id="f_sched">'+SCHEDS.map(function(g){ return '<option value="'+g.id+'"'+(g.id===(p.sched||'')?' selected':'')+'>'+esc(g.name)+'</option>'; }).join('')+'</select></div>'+
+    '<div class="fld"><label for="f_bd">Дата рождения</label><input type="date" id="f_bd" value="'+esc(p.num?bdayGet(root.cur,p.num):'')+'"'+(isAdmin()?'':' disabled')+'><small class="note">Показывается на доске руководителя в день рождения и за неделю до него.'+(isAdmin()?'':' Изменяет начальник участка или техник.')+'</small></div>'+
     '<div class="fld"><label for="f_fired">Уволен с (дата)</label><input type="date" id="f_fired" value="'+esc(p.fired||'')+'"><small class="note">До конца этого месяца человек остаётся в табеле с пометкой «уволен», со следующего месяца его нет в списке. Оставьте пустым, если работает.</small></div>';
 }
 function schedFromCode(c){
@@ -2633,9 +2635,9 @@ function addBulk(){ if(!canPeople(true)) return;
   save(); render(); sheetPeople(); toast('Добавлено человек: '+added+(dup?'. Повторяются табельные номера: '+dup:''));
 }
 function sheetPeople(){
-  slFetch(false);
+  slFetch(false); memoHdrFetch();
   var all=bk().people, act=all.filter(function(p){ return !p.archived; }), arc=all.filter(function(p){ return p.archived; });
-  function row(p){ return '<div class="prow'+(p.archived?' arch':'')+'"><div class="t"><b>'+esc((p.num?p.num+' ':'')+p.name)+'</b><span>'+esc(p.role||'')+(p.sched?' · '+esc(schedById(p.sched).short):'')+(p.fired?' · уволен с '+firedDmy(p):'')+(isSling(root.cur,p.num)?' · <b class="sltag">Удостоверение стропальщика</b>':'')+'</span></div><button data-a="pedit" data-id="'+esc(p.id)+'">Изменить</button></div>'; }
+  function row(p){ return '<div class="prow'+(p.archived?' arch':'')+'"><div class="t"><b>'+esc((p.num?p.num+' ':'')+p.name)+'</b><span>'+esc(p.role||'')+(p.sched?' · '+esc(schedById(p.sched).short):'')+(p.fired?' · уволен с '+firedDmy(p):'')+(bdayGet(root.cur,p.num)?' · д.р. '+bdayDmy(bdayGet(root.cur,p.num)):'')+(isSling(root.cur,p.num)?' · <b class="sltag">Удостоверение стропальщика</b>':'')+'</span></div><button data-a="pedit" data-id="'+esc(p.id)+'">Изменить</button></div>'; }
   openSheet('Люди · табель '+BOOKS[root.cur],'<div class="acts" style="margin-top:0"><button class="primary" data-a="padd">+ Добавить человека</button><button data-a="pbulk">Добавить списком</button></div>'+
     '<h3 style="margin:14px 0 0;font-size:16px">В списке ('+act.length+')</h3>'+(act.map(row).join('')||'<p class="note">Пока никого нет.</p>')+
     (arc.length?'<h3 style="margin:14px 0 0;font-size:16px">Убраны из списка ('+arc.length+')</h3>'+arc.map(row).join('')+'<div class="acts"><button class="danger" data-a="pdelarch">Удалить навсегда всех из этого списка</button></div>':''));
@@ -2653,6 +2655,7 @@ function readForm(){
 }
 function savePerson(){ if(!canPeople(true)) return;
   var f=readForm(); if(!f) return;
+  if(isAdmin()&&$('f_bd')) bdaySet(root.cur,f.num,$('f_bd').value,(editId&&person(editId)?person(editId).num:''));
   var slOld=editId&&person(editId)?person(editId).num:'', slOn=!!($('f_sl')&&$('f_sl').checked);
   var dup=f.num&&bk().people.some(function(p){ return p.id!==editId&&p.num===f.num&&!p.archived; });
   var np;
@@ -2992,7 +2995,7 @@ function memoHdrFetch(){
     var c=j.cfg||{}, h=memoHdrRaw(), ch=false;
     MEMO_HDR_F.forEach(function(f){ var k=f[0]; if(typeof c[k]==='string'&&c[k]!==h[k]){ h[k]=c[k]; ch=true; } });
     if(typeof c.signers==='string'&&c.signers!==h.signers){ h.signers=c.signers; ch=true; }
-    if(ch){ memoHdrSaveRaw(h); if(ui.view==='docs') renderDocs(); }
+    if(ch){ memoHdrSaveRaw(h); if(ui.view==='docs') renderDocs(); } bdayHeal(); if(ch&&ui.view==='board') renderX();
   }).catch(function(){ memoHdrLoaded=false; });
 }
 function memoHdrPush(){
@@ -6224,6 +6227,34 @@ function yavBoxHtml(d){
 }
 setInterval(function(){ try{ if(!auth||document.hidden) return; var r=role(); if(!(r==='nach'||r==='tech'||r==='rukp')) return; var n=new Date(); if(n.getHours()*60+n.getMinutes()<510) return; var k='tabel-yav|'+today(); if(localStorage.getItem(k)) return; localStorage.setItem(k,'1'); if(n.getHours()<12) toast('Явочная численность на сегодня готова к выгрузке — доска руководителя'); if(ui.view==='board') renderX(); }catch(e){} },60000);
 
+/* ---- дни рождения: хранятся на сервере вместе с шапкой записок (signers.bd = {rf:{№:ГГГГ-ММ-ДД}, are:{…}}); копия — на устройстве ---- */
+var BD_KEY='tabel-bd-v1';
+function bdayCache(){ try{ var a=JSON.parse(localStorage.getItem(BD_KEY)||'null'); return a&&typeof a==='object'?a:null; }catch(e){ return null; } }
+function bdayAll(){ var a=memoSgAll(memoHdrRaw().signers).bd; return a&&typeof a==='object'?a:(bdayCache()||{}); }
+function bdayGet(b,num){ if(!num) return ''; var m=bdayAll()[b]||{}, v=m[normNum(num)]; return /^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:''; }
+function bdayDmy(v){ var a=String(v||'').split('-'); return a.length===3?a[2]+'.'+a[1]+'.'+a[0]:''; }
+/* сервер потерял дни рождения (старая копия шапки с другого телефона) — вернуть из копии на устройстве */
+function bdayHeal(){ try{ var raw=memoHdrRaw(), a=memoSgAll(raw.signers);
+  if(a.bd&&typeof a.bd==='object'){ localStorage.setItem(BD_KEY,JSON.stringify(a.bd)); return; }
+  var c=bdayCache(); if(c&&isAdmin()){ a.bd=c; raw.signers=JSON.stringify(a); memoHdrSaveRaw(raw); memoHdrPush(); } }catch(e){} }
+function bdaySet(b,num,val,old){
+  var raw=memoHdrRaw(), a=memoSgAll(raw.signers), all=a.bd&&typeof a.bd==='object'?a.bd:(bdayCache()||{}), m=all[b]&&typeof all[b]==='object'?all[b]:{}, n=num?normNum(num):'', o=old?normNum(old):'', ch=false;
+  val=/^\d{4}-\d{2}-\d{2}$/.test(val||'')?val:'';
+  if(o&&o!==n&&m[o]){ if(!val&&n) val=m[o]; delete m[o]; ch=true; }
+  if(n){ if(val&&m[n]!==val){ m[n]=val; ch=true; } else if(!val&&m[n]){ delete m[n]; ch=true; } }
+  if(!ch) return; all[b]=m; a.bd=all; raw.signers=JSON.stringify(a); memoHdrSaveRaw(raw); try{ localStorage.setItem(BD_KEY,JSON.stringify(all)); }catch(e){} memoHdrPush();
+}
+/* доска руководителя: у кого день рождения сегодня и в ближайшие 7 дней */
+function bdayBoxHtml(){
+  memoHdrFetch(); var t=today(), all=bdayAll(), L=[];
+  for(var i=0;i<=7;i++){ (function(i){ var ds=addDays(t,i), md=ds.slice(5);
+    ['rf','are'].forEach(function(b){ var m=all[b]||{}; root.books[b].people.forEach(function(p){ if(p.archived||!p.num||firedOn(p,t)) return; var v=m[normNum(p.num)]; if(!v||v.slice(5)!==md) return;
+      L.push({i:i,ds:ds,b:b,p:p,age:Number(ds.slice(0,4))-Number(v.slice(0,4))}); }); }); })(i); }
+  var n0=L.filter(function(x){ return x.i===0; }).length;
+  var rows=L.map(function(x){ var a=x.ds.split('-');
+    return '<div class="bdayr'+(x.i===0?' now':'')+'"><span class="bdd">'+(x.i===0?'сегодня':x.i===1?'завтра':a[2]+'.'+a[1]+', '+WD[parseYmd(x.ds).getDay()])+'</span><span class="bdn"><b>'+esc(x.p.name)+'</b><small>'+esc(BOOKS[x.b]+' · таб. № '+x.p.num+(x.p.role?' · '+x.p.role:'')+(x.age>0?' · '+(x.i===0?'исполнилось ':'исполнится ')+x.age:''))+'</small></span></div>'; }).join('');
+  return '<div class="dtbox bdaybox"><h3 class="tbth3">Дни рождения: сегодня — <span class="'+(n0?'xok':'')+'">'+n0+'</span>, за 7 дней вперёд — '+(L.length-n0)+'</h3>'+(rows||'<p class="note">Сегодня и в ближайшие 7 дней дней рождения нет.</p>')+'</div>';
+}
 function mvCopy(){
   var i=$('mvurl');
   if(!mvLink||mvLinkD!==today()){ mvLink=''; mvTokGet(); toast('Готовлю ссылку — нажмите ещё раз через секунду'); return; }
@@ -6359,7 +6390,7 @@ function bdRender(){
   var LV={bad:0,warn:1,ok:2}; fl.sort(function(a,b){ return LV[a.lvl]-LV[b.lvl]||a.i-b.i; }); var cur=fl.filter(function(x){ return x.o===bdObjSel; })[0]||fl[0];
   frames=fl.length?'<div class="bdtabs">'+fl.map(function(x){ return '<button type="button" class="bdtab'+(x===cur?' on':'')+'" data-a="bdobj" data-o="'+esc(x.o)+'"><i class="bdtd bdtd-'+x.lvl+'"></i>'+esc(x.o)+' <small>'+x.nb+' бриг · '+x.np+' чел</small></button>'; }).join('')+'</div>'+cur.html:'';
   h+='<div class="xjrow bdrow2">'+(frames?'<div class="bdobjs">'+frames+'</div>':'<p class="note">На этот день наряд-задания не выданы и численность не подана.</p>')+attDashHtml(d)+'</div>';
-  return '<div class="bdgrid"><div class="bdmain">'+h+'</div><aside class="bdside">'+dtBoardHtml(d)+(role()==='nach'?'<details class="dtbox bdtm"'+(bdTmOpen?' open':'')+'><summary><h3 class="tbth3">Бригады · рейтинг</h3></summary>'+tmRender(d)+'</details>':'')+nsubHtml(d,brigs)+'</aside></div>';
+  return '<div class="bdgrid"><div class="bdmain">'+h+'</div><aside class="bdside">'+dtBoardHtml(d)+(role()==='nach'?'<details class="dtbox bdtm"'+(bdTmOpen?' open':'')+'><summary><h3 class="tbth3">Бригады · рейтинг</h3></summary>'+tmRender(d)+'</details>':'')+bdayBoxHtml()+nsubHtml(d,brigs)+'</aside></div>';
 }
 /* четыре рамки нарядов под бригадой: нажатие — новый наряд с людьми бригады и следующим номером */
 var ND_K4=[['hz','Опасные работы'],['fire','Огневые работы'],['lift','Подъёмные механизмы'],['conc','Бетонные работы']];
