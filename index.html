@@ -789,6 +789,7 @@ body.vmonth.mq .row2 input{min-width:110px}
 .nsub{margin-top:12px}
 .tknsub{margin:0 0 12px}.tknsub .nsub{margin-top:0}
 .bdaybox{margin-top:12px}.bdayr{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.bdaybox h3+.bdayr{border-top:0}.bdayr .bdd{flex:0 0 76px;font-variant-numeric:tabular-nums;opacity:.75}.bdayr .bdn{min-width:0}.bdayr small{display:block;opacity:.7;font-size:12px}.bdayr.now .bdd{opacity:1;font-weight:700}
+.bdayr .bdp{display:block;padding:1px 0}.bdayr .bdd{font-weight:600}
 .mvurl.yavst{user-select:auto;-webkit-user-select:auto;word-break:normal;display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:14px}
 .nsub>summary .tbth3{font-size:16px}
 .nsg{margin:6px 0 4px}
@@ -987,7 +988,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='306';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='307';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -6273,8 +6274,11 @@ function bdayBoxHtml(){
       if(planOff(p,ds)===true) return;   /* в этот день у человека выходной по графику — не показываем */
       L.push({i:i,ds:ds,b:b,p:p,age:Number(ds.slice(0,4))-Number(v.slice(0,4))}); }); }); })(i); }
   var n0=L.filter(function(x){ return x.i===0; }).length;
-  var rows=L.map(function(x){ var a=x.ds.split('-');
-    return '<div class="bdayr'+(x.i===0?' now':'')+'"><span class="bdd">'+(x.i===0?'сегодня':x.i===1?'завтра':a[2]+'.'+a[1]+', '+WD[parseYmd(x.ds).getDay()])+'</span><span class="bdn"><b>'+esc(x.p.name)+'</b><small>'+esc(BOOKS[x.b]+' · таб. № '+x.p.num+(x.p.role?' · '+x.p.role:'')+(x.age>0?' · '+(x.i===0?'исполнилось ':'исполнится ')+x.age:''))+'</small></span></div>'; }).join('');
+  /* одна строка на число: дата один раз, под ней все именинники — два первых имени, таб. №, сколько лет */
+  var DG={}, DO=[]; L.forEach(function(x){ if(!DG[x.ds]){ DG[x.ds]=[]; DO.push(x.ds); } DG[x.ds].push(x); });
+  var rows=DO.map(function(ds){ var g=DG[ds], i=g[0].i, a=ds.split('-');
+    return '<div class="bdayr'+(i===0?' now':'')+'"><span class="bdd">'+a[2]+'.'+a[1]+(i===0?'<small>сегодня</small>':i===1?'<small>завтра</small>':'<small>'+WD[parseYmd(ds).getDay()]+'</small>')+'</span><span class="bdn">'+
+      g.map(function(x){ return '<span class="bdp"><b>'+esc(String(x.p.name||'').trim().split(/\s+/).slice(0,2).join(' '))+'</b> · таб. № '+esc(x.p.num)+(x.age>0?' · '+(x.i===0?'исполнилось ':'исполнится ')+x.age:'')+'</span>'; }).join('')+'</span></div>'; }).join('');
   return '<div class="dtbox bdaybox"><h3 class="tbth3">Дни рождения: сегодня — <span class="'+(n0?'xok':'')+'">'+n0+'</span>, за 7 дней вперёд — '+(L.length-n0)+'</h3>'+(rows||'<p class="note">Сегодня и в ближайшие 7 дней дней рождения нет.</p>')+'<p class="note" style="margin:8px 0 0">Только те, у кого в день рождения рабочий день по графику.</p></div>';
 }
 function mvCopy(){
