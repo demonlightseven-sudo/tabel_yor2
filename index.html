@@ -981,7 +981,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='301';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='302';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -3191,12 +3191,13 @@ function xcmpPick(){
   i.click();
 }
 function xcCompare(rows,fname){
-  var hr=-1, cCode=-1, cName=-1, cSer=-1;
-  for(var r=0;r<Math.min(rows.length,30);r++){ var rw=rows[r]||[]; for(var c=0;c<rw.length;c++){ var t=String(rw[c]||'').toLowerCase(); if(/code|таб/.test(t)) cCode=c; if(/name|ф\.?\s*и\.?\s*о|фио/.test(t)&&cName<0) cName=c; if(/serial|№ п/.test(t)) cSer=c; } if(cCode>=0){ hr=r; break; } }
-  if(hr<0) throw new Error('Не найден столбец с табельным номером (Employee\'s Code)');
-  var days={}, dr=rows[hr+1]||[];
-  for(var c2=0;c2<dr.length;c2++){ var dn=Number(dr[c2]); if(dn>=1&&dn<=31&&String(dr[c2]).trim()===String(dn)) days[c2]=dn; }
-  if(!Object.keys(days).length) throw new Error('Не найдены столбцы с числами месяца 1–31');
+  var hr=-1, cCode=-1, cName=-1, cSer=-1, days={}, dRow=-1;
+  /* строка с числами месяца 1–31 — от неё и считаем: заголовки столбцов в ней или строкой выше (над таблицей может быть шапка «ТАБЕЛЬ учёта…») */
+  for(var r=0;r<Math.min(rows.length,60)&&dRow<0;r++){ var dr=rows[r]||[], tmp={}, nfound=0; for(var c2=0;c2<dr.length;c2++){ var dn=Number(dr[c2]); if(dn>=1&&dn<=31&&String(dr[c2]).trim()===String(dn)){ tmp[c2]=dn; nfound++; } } if(nfound>=28){ dRow=r; days=tmp; } }
+  if(dRow<0) throw new Error('Не найдены столбцы с числами месяца 1–31');
+  [dRow-1,dRow,dRow-2].forEach(function(r){ var rw=r>=0?(rows[r]||[]):[]; for(var c=0;c<rw.length;c++){ if(days[c]) continue; var t=String(rw[c]==null?'':rw[c]).toLowerCase(); if(cCode<0&&/code|таб/.test(t)) cCode=c; if(cName<0&&/name|ф\.?\s*и\.?\s*о|фио/.test(t)) cName=c; if(cSer<0&&/serial|№ п/.test(t)) cSer=c; } });
+  if(cCode<0) throw new Error('Не найден столбец с табельным номером (Employee\'s Code)');
+  hr=dRow-1;
   var m=ui.month, a=m.split('-').map(Number), nd=new Date(a[0],a[1],0).getDate(), t=today(), last=m===t.slice(0,7)?Number(t.slice(8)):(m<t.slice(0,7)?nd:0);
   var B=bk(), recs=B.records||{}, byNum={};
   B.people.forEach(function(p){ if(p.num) (byNum[normNum(p.num)]=byNum[normNum(p.num)]||[]).push(p); });
