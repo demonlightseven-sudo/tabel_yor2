@@ -988,7 +988,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='307';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='308';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -6278,7 +6278,7 @@ function bdayBoxHtml(){
   var DG={}, DO=[]; L.forEach(function(x){ if(!DG[x.ds]){ DG[x.ds]=[]; DO.push(x.ds); } DG[x.ds].push(x); });
   var rows=DO.map(function(ds){ var g=DG[ds], i=g[0].i, a=ds.split('-');
     return '<div class="bdayr'+(i===0?' now':'')+'"><span class="bdd">'+a[2]+'.'+a[1]+(i===0?'<small>сегодня</small>':i===1?'<small>завтра</small>':'<small>'+WD[parseYmd(ds).getDay()]+'</small>')+'</span><span class="bdn">'+
-      g.map(function(x){ return '<span class="bdp"><b>'+esc(String(x.p.name||'').trim().split(/\s+/).slice(0,2).join(' '))+'</b> · таб. № '+esc(x.p.num)+(x.age>0?' · '+(x.i===0?'исполнилось ':'исполнится ')+x.age:'')+'</span>'; }).join('')+'</span></div>'; }).join('');
+      g.map(function(x){ return '<span class="bdp"><b>'+esc(String(x.p.name||'').trim().split(/\s+/).slice(0,2).join(' '))+'</b> · таб. № '+esc(x.p.num)+(x.age>0?' · '+x.age+' '+(x.age%10===1&&x.age%100!==11?'год':(x.age%10>=2&&x.age%10<=4&&(x.age%100<12||x.age%100>14)?'года':'лет')):'')+'</span>'; }).join('')+'</span></div>'; }).join('');
   return '<div class="dtbox bdaybox"><h3 class="tbth3">Дни рождения: сегодня — <span class="'+(n0?'xok':'')+'">'+n0+'</span>, за 7 дней вперёд — '+(L.length-n0)+'</h3>'+(rows||'<p class="note">Сегодня и в ближайшие 7 дней дней рождения нет.</p>')+'<p class="note" style="margin:8px 0 0">Только те, у кого в день рождения рабочий день по графику.</p></div>';
 }
 function mvCopy(){
