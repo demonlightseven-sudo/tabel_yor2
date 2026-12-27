@@ -981,7 +981,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='300';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='301';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1871,7 +1871,7 @@ function fitTabbar(){
 }
 window.addEventListener('resize',function(){ try{ fitTabbar(); }catch(e){} });
 function renderList(){
-  var ppl=activePeople(), day=dayRec(ui.date), L=$('list');
+  var ppl=firedLast(activePeople(),function(p){ return firedOn(p,ui.date); }), day=dayRec(ui.date), L=$('list');
   if(!hasPeople(root)||(!ppl.length&&!ui.q)){
     var other=root.books[root.cur==='rf'?'are':'rf'].people.length;
     L.outerHTML='<ul id="list"><li class="empty"><p><b>В табеле '+BOOKS[root.cur]+' пока нет людей.</b></p>'+
@@ -1922,13 +1922,15 @@ function render(){
   document.documentElement.classList.toggle('nwsr',nws);
   if(nws){ wsLeft(); wsHeadRender(); } else { var nwl=$('nwl'); if(nwl) nwl.innerHTML=''; var wh=$('wshead'); if(wh) wh.innerHTML=''; }
 }
+/* уволенные — в самом низу списка (остальной порядок не меняется) */
+function firedLast(L,isF){ var a=[], b=[]; L.forEach(function(p){ (isF(p)?b:a).push(p); }); return a.concat(b); }
 function peopleForMonth(m){
   var recs=bk().records;
-  return bk().people.filter(function(p){
+  return firedLast(bk().people.filter(function(p){
     if(firedGone(p,m+'-01')) return false;
     if(!p.archived) return true;
     return Object.keys(recs).some(function(d){ return d.indexOf(m+'-')===0&&recs[d][p.id]; });
-  });
+  }),function(p){ return !!p.fired&&p.fired.slice(0,7)<=m; });
 }
 function shiftMonth(m,d){ var a=m.split('-').map(Number); return ymd(new Date(a[0],a[1]-1+d,1)).slice(0,7); }
 var MCLS={work:'w',off:'o',sick:'s',pl:'p',ul:'u',ab:'a'};
@@ -1960,7 +1962,7 @@ function renderMonth(){
   /* переключатель месяца — вверху, в шапке, как дата в остальных вкладках */
   var pm=shiftMonth(m,-1), nm=shiftMonth(m,1), mS=function(x){ return '<span class="wd">'+MONTHS_N[Number(x.slice(5,7))-1].slice(0,3)+'</span>'; };
   var hn=$('hnav'); if(hn) hn.innerHTML='<div class="xnav"><button class="xarr" data-a="mnav" data-d="-1" aria-label="Предыдущий месяц">◀ '+mS(pm)+'</button>'+
-    '<span class="hdate hstatic"><span class="dlong">'+MONTHS_N[a[1]-1]+' '+a[0]+'</span><span class="dshort">'+MONTHS_N[a[1]-1]+'</span></span>'+
+    '<span class="hdate hstatic"><span class="dlong">'+MONTHS_N[a[1]-1]+' '+a[0]+'</span><span class="dshort">'+['Янв','Февр','Март','Апр','Май','Июнь','Июль','Авг','Сент','Окт','Нояб','Дек'][a[1]-1]+'</span></span>'+
     '<button class="xarr" data-a="mnav" data-d="1" aria-label="Следующий месяц">'+mS(nm)+' ▶</button>'+
     '<button class="xarr" data-a="mexp" aria-label="Сохранить файл для Excel" title="Файл для Excel">⬇</button><button class="xarr mfull" data-a="mfull" aria-label="Во весь экран" title="Во весь экран (F11)">⛶</button></div>';
   var nav='';
