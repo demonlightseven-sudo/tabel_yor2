@@ -981,7 +981,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='302';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='303';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -2902,13 +2902,19 @@ function memoTaskObjs(d){
 }
 /* «Название (11UZU, 1.1.1)» → «Название (11UZU)»: объект — только код, без участка */
 function memoObjClean(s){ s=String(s||''); ND_OBJS.forEach(function(c){ s=s.replace(new RegExp('('+c+')\\s*,[^)]*\\)','i'),'$1)'); }); return s; }
-function memoObjName(all,code){ var k=code.toLowerCase(), n=srcName(code); if(n) return n;
+/* в записке после названия объекта всегда шифр в скобках: «КПП №1 для пропуска автомобильного транспорта (91UYF)» */
+function memoObjCode(name,code){ name=String(name||'').trim(); code=String(code||'').trim(); if(!code) return name; if(!name) return code; return name.toUpperCase().indexOf(code.toUpperCase())>=0?name:name.replace(/\s*:\s*$/,'')+' ('+code+')'; }
+/* название без шифра (вписано вручную или осталось от старой записки) — шифр берём из исходных данных, если название там одно такое */
+function memoObjFix(name){ name=String(name||''); var t=name.trim(); if(!t||/\(\s*\d{2}[A-Za-z]{3}[^)]*\)\s*:?\s*$/.test(t)) return name;
+  var k=t.replace(/\s*:\s*$/,'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' '), L=srcObjs().filter(function(o){ return o&&o.code&&String(o.name||'').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ')===k; });
+  return L.length===1?memoObjCode(t,L[0].code):name; }
+function memoObjName(all,code){ var k=code.toLowerCase(), n=srcName(code); if(n) return memoObjCode(n,code);
   [root.cur,root.cur==='rf'?'are':'rf'].forEach(function(b){ var c=all[b]||{}; (Array.isArray(c.objs)?c.objs:[]).forEach(function(o){ if(!n&&o&&String(o.obj||'').toLowerCase().indexOf(k)>=0) n=String(o.obj); }); (c.names||[]).forEach(function(x){ if(!n&&String(x).toLowerCase().indexOf(k)>=0) n=String(x); }); });
-  return n?memoObjClean(n):code; }
+  return n?memoObjCode(memoObjClean(n),code):code; }
 function memoAutoFill(force){
   var all=memoLoad(), chg=false;
   ['rf','are'].forEach(function(b){ var cb=all[b]; if(!cb) return;
-    (Array.isArray(cb.objs)?cb.objs:[]).forEach(function(o){ if(o&&o.obj){ var v=memoObjClean(o.obj); if(v!==o.obj){ o.obj=v; chg=true; } } });
+    (Array.isArray(cb.objs)?cb.objs:[]).forEach(function(o){ if(o&&o.obj){ var v=memoObjFix(memoObjClean(o.obj)); if(v!==o.obj){ o.obj=v; chg=true; } } });
     if(Array.isArray(cb.names)){ var nn=cb.names.map(memoObjClean).filter(function(x,i,a){ return a.indexOf(x)===i; }); if(nn.join('\n')!==cb.names.join('\n')){ cb.names=nn; chg=true; } } });
   if(chg) memoSaveAll(all);
   var d=ui.date; bdFetch(d,false); var L=memoTaskObjs(d); if(!L.length) return false;
@@ -3409,7 +3415,7 @@ function memoTNR(x){ return String(x).replace(/<w:rFonts\b[^>]*\/>/g,TNR_EL); }
 function memoMake(){
   var c=memoCfg(), msg=$('m_msg'), list=memoPeople().filter(memoChecked);
   if(!list.length){ msg.textContent='Отметьте хотя бы одного работника.'; return; }
-  var objs=c.objs.map(function(o){ return {obj:o.obj.trim(),works:o.works}; }).filter(function(o){ return o.obj||o.works.trim(); });
+  var objs=c.objs.map(function(o){ return {obj:memoObjFix(o.obj.trim()),works:o.works}; }).filter(function(o){ return o.obj||o.works.trim(); });
   if(!objs.length||objs.some(function(o){ return !o.works.trim(); })){ msg.textContent='Заполните виды работ и объёмы у каждого объекта.'; return; }
   if(objs.some(function(o){ return !o.obj; })){ msg.textContent='Укажите название у каждого объекта.'; return; }
   if(!c.resp.trim()){ msg.textContent='Укажите ответственного.'; $('m_resp').focus(); return; }
