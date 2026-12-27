@@ -918,8 +918,8 @@ body.kb #tabbar{display:none!important}
 .dtaccb{width:100%;min-height:52px;margin-top:10px;font-size:17px}
 .dtgnote{font-weight:600}
 .dtc .dtih{align-items:center;gap:10px}.dtc .dtbxb{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;margin:0;border:2px solid #e0b100;border-radius:7px;background:var(--surface);font-size:22px;line-height:1;cursor:pointer}.dtc .dtbxb.on{border-color:#2e9e5b;background:#2e9e5b;color:#fff;cursor:default}
-.dtform>button.primary{width:100%;margin-top:8px}
-body:not(.r-nach) #tabbar [data-v=dtask]{order:-1}
+.dtform{display:block!important}.dtform textarea{display:block;width:100%;box-sizing:border-box}.dtform>button.primary{display:block;width:100%;margin:8px 0 0}
+#tabbar [data-v=dtask]{order:-1}
 #tabbar [data-v=dtask].dty{background:#ffd54a!important;color:#3b2c00!important;font-weight:700}
 #tabbar [data-v=dtask].dtg{background:#2e9e5b!important;color:#fff!important;font-weight:700}
 .dtc.wait{border-color:#e0b100;border-width:2px}.dtacc.dtno{color:#9a6a00;font-weight:600}
@@ -987,7 +987,7 @@ body:not(.r-nach) #tabbar [data-v=dtask]{order:-1}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='305';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='306';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
