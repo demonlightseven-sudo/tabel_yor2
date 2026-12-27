@@ -917,6 +917,8 @@ body.kb #tabbar{display:none!important}
 .dtc.acc{border-color:var(--work);background:var(--work-bg)}
 .dtaccb{width:100%;min-height:52px;margin-top:10px;font-size:17px}
 .dtgnote{font-weight:600}
+.dtc .dtih{align-items:center;gap:10px}.dtc .dtbxb{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;margin:0;border:2px solid #e0b100;border-radius:7px;background:var(--surface);font-size:22px;line-height:1;cursor:pointer}.dtc .dtbxb.on{border-color:#2e9e5b;background:#2e9e5b;color:#fff;cursor:default}
+.dtform>button.primary{width:100%;margin-top:8px}
 body:not(.r-nach) #tabbar [data-v=dtask]{order:-1}
 #tabbar [data-v=dtask].dty{background:#ffd54a!important;color:#3b2c00!important;font-weight:700}
 #tabbar [data-v=dtask].dtg{background:#2e9e5b!important;color:#fff!important;font-weight:700}
@@ -985,7 +987,7 @@ body:not(.r-nach) #tabbar [data-v=dtask]{order:-1}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='304';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='305';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1605,29 +1607,20 @@ function dtAccHtml(L){ return L.length?'<div class="dtacc">'+(L.length>1?'При
 /* рамка «Задачи на день» на доске начальника участка */
 function dtSelNames(){ return Object.keys(dtTo).map(function(k){ return shortName(dtTo[k]); }); }
 function dtBoardHtml(){
-  var d=dtBd||today(), nach=role()==='nach', t0=today(); bdFetch(d,false); if(nach) dtUsersLoad();
-  var L=dtItems(d), sel=dtSelNames();
+  var d=dtBd||today(), nach=role()==='nach', t0=today(); bdFetch(d,false);
+  var L=dtItems(d);
   var head='<div class="dthead"><h3 class="tbth3">Задачи на</h3>'+
     (nach?'<button type="button" class="xarr dtar" data-a="dtbdsh" data-d="-1" aria-label="Предыдущий день">◀</button><button type="button" class="hdate dtdate'+(d===t0?'':' past')+'" data-a="xdpick" data-k="dtbd" aria-label="Выбрать день">'+esc(dmyLong(d))+(d===t0?'':' ⚠')+'</button><button type="button" class="xarr dtar" data-a="dtbdsh" data-d="1" aria-label="Следующий день">▶</button>'
       :'<span class="hdate hstatic dtdate">'+esc(dmyLong(d))+'</span>')+'</div>';
-  var pick=dtUsers===null?'<p class="note">Загружаю пользователей…</p>':!dtUsers.length?'<p class="note">В «Пользователях» нет техников, прорабов, бригадира участка и переводчика.</p>':
-    ROLES.filter(function(r){ return DT_UROLES.indexOf(r.id)>=0; }).map(function(r){ var l=dtUsers.filter(function(u){ return u.role===r.id; }); return l.length?'<div class="dtgrp"><b>'+esc(r.name)+'</b>'+l.map(function(u){ var k=fioKey(u.fio); return '<label><input type="checkbox" data-dtu="'+esc(u.fio)+'"'+(dtTo[k]?' checked':'')+'> '+esc(u.fio)+'</label>'; }).join('')+'</div>':''; }).join('');
   var form=nach?'<div class="dtform"><textarea id="dt_text" rows="3" maxlength="2000" placeholder="Список задач на '+esc(dmyLong(d))+' — каждая задача с новой строки">'+esc(dtDraft)+'</textarea>'+
-      '<details class="dtsend"><summary>Кому отправить ▾<small>'+esc(sel.join(', '))+'</small></summary><div class="dtpop">'+pick+
-        '<button type="button" class="primary" data-a="dtadd">Отправить</button></div></details></div>':'';
-  /* полученные задачи — вместе по каждому работнику; квадратик загорается зелёной галочкой, когда задачу приняли */
-  var G={}, GO=[];
-  function grp(k,name){ if(!G[k]){ G[k]={name:name,rows:[]}; GO.push(k); } return G[k]; }
-  L.forEach(function(t){ var acc=dtAccs(d,t.id), ok=dtOks(d,t.id), us=Array.isArray(t.data.users)&&t.data.users.length?t.data.users:null;
-    var fk=function(o){ return fioKey(((o.data||{}).fio)||o.who); };
-    if(us) us.forEach(function(u){ var k=fioKey(u), a=acc.filter(function(o){ return fk(o)===k; })[0]||acc[0], dn=ok.filter(function(o){ return fk(o)===k; })[0]||ok[0]; grp(k,u).rows.push({t:t,a:a,dn:dn}); });
-    else (t.data.to||[]).forEach(function(rk){ var a=acc.filter(function(o){ return (o.data||{}).rk===rk; })[0], dn=ok[0]; grp('r:'+rk,DT_TO_OLD[rk]||rk).rows.push({t:t,a:a,dn:dn}); });
-  });
-  var list=GO.length?GO.map(function(k){ var g=G[k], na=g.rows.filter(function(r){ return r.a; }).length, all=na===g.rows.length;
-      return '<div class="dtw'+(all?' acc':'')+'"><div class="dtwh"><b>'+esc(shortName(g.name))+'</b><small>'+(all?'✓ приняты все':'принято '+na+' из '+g.rows.length)+'</small></div>'+
-        g.rows.map(function(r){ return '<div class="dtr'+(r.a?' on':'')+'"><span class="dtbx" aria-label="'+(r.a?'принята':'не принята')+'">'+(r.a?'✓':'')+'</span><span class="dtt">'+esc(r.t.data.text||'')+
-          (r.a?'<small class="dtrt">принял '+esc(shortName(whoBase((r.a.data||{}).fio||r.a.who)))+' · '+fmtDT(r.a.t)+'</small>':'')+(r.dn?'<small class="dtrt dtrd">✓ выполнил '+esc(shortName(whoBase((r.dn.data||{}).fio||r.dn.who)))+' · '+fmtDT(r.dn.t)+'</small>':'')+'</span>'+
-          (nach?'<button type="button" class="dtx" data-a="dtdel" data-id="'+esc(r.t.id)+'" data-d="'+esc(d)+'" aria-label="Удалить задачу">✕</button>':'')+'</div>'; }).join('')+'</div>'; }).join('')
+      '<button type="button" class="primary" data-a="dtadd">Поставить задачи</button><p class="note">Задачи видят все: техники, прорабы, бригадир участка и переводчик.</p></div>':'';
+  /* задачи ставятся всем; квадратик загорается зелёной галочкой, когда задачу кто-то принял */
+  var na=L.filter(function(t){ return dtAccs(d,t.id).length>0; }).length;
+  var list=L.length?'<div class="dtw'+(na===L.length?' acc':'')+'"><div class="dtwh"><b>Задачи</b><small>'+(na===L.length?'✓ приняты все':'принято '+na+' из '+L.length)+'</small></div>'+
+      L.map(function(t){ var a=dtAccs(d,t.id)[0], dn=dtOks(d,t.id)[0];
+        return '<div class="dtr'+(a?' on':'')+'"><span class="dtbx" aria-label="'+(a?'принята':'не принята')+'">'+(a?'✓':'')+'</span><span class="dtt">'+esc(t.data.text||'')+
+          (a?'<small class="dtrt">принял '+esc(shortName(whoBase((a.data||{}).fio||a.who)))+' · '+fmtDT(a.t)+'</small>':'<small class="dtrt">не принята</small>')+(dn?'<small class="dtrt dtrd">✓ выполнил '+esc(shortName(whoBase((dn.data||{}).fio||dn.who)))+' · '+fmtDT(dn.t)+'</small>':'')+'</span>'+
+          (nach?'<button type="button" class="dtx" data-a="dtdel" data-id="'+esc(t.id)+'" data-d="'+esc(d)+'" aria-label="Удалить задачу">✕</button>':'')+'</div>'; }).join('')+'</div>'
       :'<p class="note">На '+esc(dmyLong(d))+' задач нет.</p>';
   return '<div class="dtbox">'+head+form+list+'</div>';
 }
@@ -1635,14 +1628,12 @@ document.addEventListener('input',function(e){ var t=e.target; if(t&&t.id==='dt_
 document.addEventListener('change',function(e){ var t=e.target; if(t&&t.dataset&&t.dataset.dtu!=null){ var k=fioKey(t.dataset.dtu); if(t.checked) dtTo[k]=t.dataset.dtu; else delete dtTo[k]; var sm=t.closest('details'); sm=sm&&sm.querySelector('summary small'); if(sm) sm.textContent=dtSelNames().join(', '); } },true);
 function dtAdd(){
   if(role()!=='nach'){ toast('Задачи пишет начальник участка'); return; }
-  var d=dtBd||today(), lines=String(dtDraft||'').split(/\r?\n/).map(function(l){ return l.replace(/^\s*(\d+[.)]|[-–•])\s*/,'').trim().slice(0,500); }).filter(Boolean), users=Object.keys(dtTo).map(function(k){ return dtTo[k]; }), to=[];
-  (dtUsers||[]).forEach(function(u){ if(dtTo[fioKey(u.fio)]){ var rk=u.role==='techu'?'tech':u.role; if(to.indexOf(rk)<0) to.push(rk); } });
+  var d=dtBd||today(), lines=String(dtDraft||'').split(/\r?\n/).map(function(l){ return l.replace(/^\s*(\d+[.)]|[-–•])\s*/,'').trim().slice(0,500); }).filter(Boolean), users=[], to=['tech','prorab','brigu','perev'];
   if(!lines.length){ toast('Напишите список задач'); var ta=$('dt_text'); if(ta) ta.focus(); return; }
-  if(!users.length){ toast('Отметьте, кому отправить'); return; }
   if(!syncOn()){ toast('Нет связи с сервером'); return; }
   var by=whoBase(sync.who), base=Date.now(), ch=Promise.resolve();
   lines.forEach(function(text,i){ ch=ch.then(function(){ return bdPut({kind:'dt',d:d,obj:'',id:('dt|'+d+'|'+(base+i).toString(36)),data:{text:text,to:to,users:users,by:by}}); }); });
-  ch.then(function(){ dtDraft=''; var ta=$('dt_text'); if(ta) ta.value=''; toast('Отправлено задач: '+lines.length); bdFetch(d,true); })
+  ch.then(function(){ dtDraft=''; var ta=$('dt_text'); if(ta) ta.value=''; toast('Поставлено задач: '+lines.length); bdFetch(d,true); })
     .catch(function(e){ toast('Не все задачи отправлены: '+((e&&e.message)||'нет связи')); bdFetch(d,true); });
 }
 function dtDel(id,d){ if(role()!=='nach') return; if(!confirm('Удалить задачу?')) return; call({action:'bdel',id:id}).then(function(){ toast('Задача удалена'); bdFetch(d,true); }).catch(function(e){ toast('Не удалено: '+((e&&e.message)||'')); }); }
@@ -1663,10 +1654,10 @@ function dtRender(){
   var L=dtItems(d), un=dtOpen(d), me=dtMeKey(); setTimeout(dtTabPaint,0);
   return '<h2 class="dh2">Задачи на '+esc(dmyLong(d))+'</h2>'+
     (gate?'<p class="note dtgnote">Сначала примите задачи на сегодня — после этого откроются остальные разделы.</p>':'')+
-    (L.length?'<p class="note">Принять задачу может любой участник. Принято '+(L.length-un.length)+' из '+L.length+'.</p>'+L.map(function(t,i){ var ok=dtOks(d,t.id), mine=ok.filter(function(o){ return fioKey(whoBase((o.data||{}).fio||o.who))===me; })[0], accs=dtAccs(d,t.id), acc=accs.length>0;
-      return '<div class="xcard dtc'+(acc?' acc':' wait')+(ok.length?' done':'')+'"><div class="dtih"><b>'+(i+1)+'.</b> <span class="dtt">'+esc(t.data.text||'')+'</span></div><small class="dtwho">От: '+esc(t.data.by||'начальник участка')+' · '+fmtDT(t.t)+' · кому: '+esc(dtToNames(t))+'</small>'+
+    (L.length?'<p class="note">Нажмите на квадратик у задачи, чтобы принять её. Принято '+(L.length-un.length)+' из '+L.length+'.</p>'+L.map(function(t,i){ var ok=dtOks(d,t.id), mine=ok.filter(function(o){ return fioKey(whoBase((o.data||{}).fio||o.who))===me; })[0], accs=dtAccs(d,t.id), acc=accs.length>0;
+      return '<div class="xcard dtc'+(acc?' acc':' wait')+(ok.length?' done':'')+'"><div class="dtih">'+(acc?'<span class="dtbx dtbxb on" aria-label="принята">✓</span>':'<button type="button" class="dtbx dtbxb" data-a="dtacc" data-id="'+esc(t.id)+'" aria-label="Принять задачу"></button>')+'<b>'+(i+1)+'.</b> <span class="dtt">'+esc(t.data.text||'')+'</span></div><small class="dtwho">От: '+esc(t.data.by||'начальник участка')+' · '+fmtDT(t.t)+'</small>'+
         (acc?dtAccHtml(accs):'<div class="dtacc dtno">Не принята</div>')+ok.map(dtOkHtml).join('')+
-        (!acc?'<button type="button" class="dtokb" data-a="dtacc" data-id="'+esc(t.id)+'">✓ Принять задачу</button>':(!mine?'<button type="button" class="dtokb" data-a="dtok" data-id="'+esc(t.id)+'" data-d="'+esc(d)+'">✓ Выполнено</button>':''))+'</div>'; }).join('')+
+        (acc&&!mine?'<button type="button" class="dtokb" data-a="dtok" data-id="'+esc(t.id)+'" data-d="'+esc(d)+'">✓ Выполнено</button>':'')+'</div>'; }).join('')+
       (un.length>1?'<button type="button" class="primary dtaccb" data-a="dtacc">✓ Принять все задачи ('+un.length+')</button>':'')
     :'<p class="note">На '+esc(dmyLong(d))+' задач от начальника участка нет.</p>');
 }
