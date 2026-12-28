@@ -990,7 +990,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='312';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='313';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4615,13 +4615,28 @@ var brgAtt;   /* без начального значения: первый по
 function brgAttInit(){ var d=today(); if(!brgAtt||brgAtt.d!==d) brgAtt={at:0,d:d,ok:{},err:''}; return brgAtt; }
 function brgAttPull(){
   var d=today(); if(!syncOn()) return; brgAttInit();
-  if(Date.now()-brgAtt.at<45000) return; brgAtt.at=Date.now();
+  if(Date.now()-brgAtt.at<45000) return; brgAtt.at=Date.now(); bdFetch(d,true);
   ['rf','are'].forEach(function(b){ call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); mergePull(b,d,j.items||[]); brgAtt.ok[b]=1; brgListPaint(); })
     .catch(function(e){ if(!brgAtt.err){ brgAtt.err=(e&&e.message)||'ошибка'; if(brgAtt.err==='forbidden'||brgAtt.err==='bad_action') clogSend('Отметки табеля в составе бригады не загрузились ('+b+'): '+brgAtt.err); } brgListPaint(); }); });
 }
 function brgListPaint(){ var ta=$('brg_nums'); if(ui.view!=='brig'||!ta) return; var box=ta.parentNode.querySelector('.xlist'); if(!box) return; var d=today(), o=brgSt(), m=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0]; box.innerHTML=brgListHtml(parseNums(ta.value),o.pk||((m&&m.data&&m.data.pk)||{})); }
 setInterval(function(){ if(auth&&!document.hidden&&ui.view==='brig') brgAttPull(); },60000);
-function brgAttSt(x){ brgAttInit(); var d=today(), r=((root.books[x.b].records||{})[d]||{})[x.p.id]; if(!r&&!(brgAtt.d===d&&brgAtt.ok[x.b])) return ''; return personDayStat(x,d); }
+/* сводка отметок за сегодня на доске: её выкладывают начальник участка, техник и прораб, бригадир читает (сам табель АРЕ сервер бригадиру не отдаёт) */
+function attBuild(d){ var m={}; ['rf','are'].forEach(function(b){ var o={}, day=(root.books[b].records||{})[d]||{}; root.books[b].people.forEach(function(p){ var r=day[p.id]; if(r&&p.num&&!p.archived) o[normNum(p.num)]=r.s==='work'?'w'+fmtH(r.h):r.s; }); m[b]=o; }); return m; }
+function attSnap(d){ var L=bdRaw(d).filter(function(x){ return x.kind==='dtok'&&x.data&&x.data.att&&x.data.m&&x.data.full; }); L.sort(function(a,b){ return (Number(b.t)||0)-(Number(a.t)||0); }); return L[0]||null; }
+var attBusy=false;
+function attPublish(){
+  var r0=role(); if(!(r0==='nach'||r0==='tech'||r0==='prorab')||!syncOn()||attBusy||document.hidden||navigator.onLine===false) return;
+  var d=today(); attBusy=true;
+  Promise.all(['rf','are'].map(function(b){ return call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); mergePull(b,d,j.items||[]); }); }).concat([call({action:'bget',d:d}).then(function(j){ bdCache[d]={items:j.items||[],at:Date.now()}; })]))
+    .then(function(){ var m=attBuild(d), s=attSnap(d); if(s&&JSON.stringify(s.data.m)===JSON.stringify(m)) return null;
+      return bdPut({kind:'dtok',d:d,obj:'',id:('dtok|att|'+d+'|'+fioKey(dtMeFio())).slice(0,60),data:{att:1,full:1,m:m}}); })
+    .then(function(){ attBusy=false; }).catch(function(){ attBusy=false; });
+}
+setInterval(attPublish,90000); setTimeout(attPublish,7000);
+function brgAttSt(x){ brgAttInit(); var d=today(), r=((root.books[x.b].records||{})[d]||{})[x.p.id]; if(r) return personDayStat(x,d);
+  var sn=attSnap(d); if(sn){ var c=String((sn.data.m[x.b]||{})[normNum(x.p.num)]||''); if(c) return c.charAt(0)==='w'?'пришёл · '+c.slice(1)+' ч':(ST_N[c]||c); return personDayStat(x,d); }
+  if(role()!=='mont'&&brgAtt.d===d&&brgAtt.ok[x.b]) return personDayStat(x,d); return ''; }
 function brgAttHtml(x){ var s=brgAttSt(x); if(!s||s==='уволен') return ''; if(s==='DO') s='выходной по графику'; return ' <span class="brgst '+(/^пришёл/.test(s)?'ok':s==='прогул'?'bad':'warn')+'">'+esc(s)+'</span>'; }
 function brgListHtml(list,pk){
   pk=pk||{}; var ab=[];
