@@ -988,7 +988,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='308';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='309';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1262,10 +1262,10 @@ function showLogin(msg){
   var w=document.getElementById('login'); if(!w){ w=document.createElement('div'); w.id='login'; document.body.appendChild(w); }
   w.hidden=false; document.body.classList.add('lg-open');
   if(lgUsers===null) lgLoadUsers();
-  var m=lgSel==='mont'||lgSel==='perev', list=Array.isArray(lgUsers)?lgUsers.filter(function(u){ return u.role===lgSel; }):[], useList=Array.isArray(lgUsers)&&list.length>0, body='';
+  var m=lgSel==='mont'||lgSel==='perev', list=Array.isArray(lgUsers)?lgUsers.filter(function(u){ return u.role===lgSel||(lgSel==='mont'&&u.role==='brigu'); }):[], useList=Array.isArray(lgUsers)&&list.length>0, body='';
   if(lgSel){
     if(lgUsers===null) body='<p class="lgsub">Загружаю список пользователей…</p>';
-    else if(useList) body='<label for="lguid">Ваше ФИО</label><select id="lguid"><option value="">— выберите себя из списка —</option>'+list.map(function(u){ return '<option value="'+esc(u.id)+'" data-np="'+(u.np?1:0)+'">'+esc(u.fio)+'</option>'; }).join('')+'</select><p class="lgsub">Если вас нет в списке — попросите начальника участка или техника добавить вас в «Пользователях».</p>';
+    else if(useList) body='<label for="lguid">Ваше ФИО</label><select id="lguid"><option value="">— выберите себя из списка —</option>'+list.map(function(u){ return '<option value="'+esc(u.id)+'" data-np="'+(u.np?1:0)+'" data-r="'+esc(u.role)+'">'+esc(u.fio)+(u.role!==lgSel?' (бригадир участка)':'')+'</option>'; }).join('')+'</select><p class="lgsub">Если вас нет в списке — попросите начальника участка или техника добавить вас в «Пользователях».</p>';
     else if(Array.isArray(lgUsers)) body='<p class="lgsub">На этом уровне пока нет ни одного пользователя. Попросите начальника участка или техника добавить вас в «Пользователях».</p>';
     else if(m) body='<label for="lgfio">Ваше ФИО</label><select id="lgfio"><option value="">— выберите из списка —</option>'+BRIG_NAMES.map(function(n){ return '<option value="'+esc(n)+'">'+esc(n)+'</option>'; }).join('')+'</select>';
     else body='<label for="lgwho">Ваша фамилия (видна в отметках)</label><input id="lgwho" maxlength="40" autocomplete="off" value="'+esc(sync.who||'')+'">';
@@ -1293,6 +1293,7 @@ function lgSubmit(){
   if(us){
     if(!us.value){ msg.textContent='Выберите себя из списка.'; return; }
     body.uid=us.value;
+    var uo=us.options[us.selectedIndex]; if(uo&&uo.dataset.r&&uo.dataset.r!==lgSel){ body.role=uo.dataset.r; m=false; }   /* бригадир участка выбрал себя в списке бригадиров — входит со своим уровнем */
     if(!$('lgpw').hidden&&!pass){ msg.textContent='Введите пароль.'; return; }
   } else if(m){ fio=($('lgfio')||{}).value||''; if(BRIG_NAMES.indexOf(fio)<0){ msg.textContent='Выберите своё ФИО из списка — без этого войти нельзя.'; return; } body.name=fio; }
   else{ who=($('lgwho').value||'').trim().slice(0,40); if(!pass){ msg.textContent='Введите пароль.'; return; } if(who) body.name=who; }
