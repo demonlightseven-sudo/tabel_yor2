@@ -918,6 +918,8 @@ body.kb #tabbar{display:none!important}
 .dtc.acc{border-color:var(--work);background:var(--work-bg)}
 .dtaccb{width:100%;min-height:52px;margin-top:10px;font-size:17px}
 .dtgnote{font-weight:600}
+.brgst{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;white-space:nowrap}.brgst.ok{background:#2e9e5b;color:#fff}.brgst.bad{background:#c62828;color:#fff}.brgst.warn{background:#ffd54a;color:#3b2c00}
+.brgab{margin:8px 0;padding:8px 10px;border-radius:8px;background:#c62828;color:#fff;font-weight:700;font-size:14px}
 .dtc .dtih{align-items:center;gap:10px}.dtc .dtbxb{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;min-height:38px;padding:0;margin:0;border:2px solid #e0b100;border-radius:7px;background:var(--surface);font-size:22px;line-height:1;cursor:pointer}.dtc .dtbxb.on{border-color:#2e9e5b;background:#2e9e5b;color:#fff;cursor:default}
 .dtform{display:block!important}.dtform textarea{display:block;width:100%;box-sizing:border-box}.dtform>button.primary{display:block;width:100%;margin:8px 0 0}
 #tabbar [data-v=dtask]{order:-1}
@@ -988,7 +990,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='310';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='311';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4608,16 +4610,29 @@ function brigP(b,num){
   return anyPerson(num);
 }
 /* список состава у бригадира: при одинаковом № — выбор, кого взять */
+/* отметки табеля за сегодня в составе бригады: бригадир видит, у кого прогул, отпуск, больничный */
+var brgAtt={at:0,d:'',ok:{},err:''};
+function brgAttPull(){
+  var d=today(); if(!syncOn()) return; if(brgAtt.d!==d) brgAtt={at:0,d:d,ok:{},err:''};
+  if(Date.now()-brgAtt.at<45000) return; brgAtt.at=Date.now();
+  ['rf','are'].forEach(function(b){ call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); mergePull(b,d,j.items||[]); brgAtt.ok[b]=1; brgListPaint(); })
+    .catch(function(e){ if(!brgAtt.err){ brgAtt.err=(e&&e.message)||'ошибка'; if(brgAtt.err==='forbidden'||brgAtt.err==='bad_action') clogSend('Отметки табеля в составе бригады не загрузились ('+b+'): '+brgAtt.err); } brgListPaint(); }); });
+}
+function brgListPaint(){ var ta=$('brg_nums'); if(ui.view!=='brig'||!ta) return; var box=ta.parentNode.querySelector('.xlist'); if(!box) return; var d=today(), o=brgSt(), m=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0]; box.innerHTML=brgListHtml(parseNums(ta.value),o.pk||((m&&m.data&&m.data.pk)||{})); }
+setInterval(function(){ if(auth&&!document.hidden&&ui.view==='brig') brgAttPull(); },60000);
+function brgAttSt(x){ var d=today(), r=((root.books[x.b].records||{})[d]||{})[x.p.id]; if(!r&&!(brgAtt.d===d&&brgAtt.ok[x.b])) return ''; return personDayStat(x,d); }
+function brgAttHtml(x){ var s=brgAttSt(x); if(!s||s==='уволен') return ''; if(s==='DO') s='выходной по графику'; return ' <span class="brgst '+(/^пришёл/.test(s)?'ok':s==='прогул'?'bad':'warn')+'">'+esc(s)+'</span>'; }
 function brgListHtml(list,pk){
-  pk=pk||{};
-  return list.map(function(n,i){ var k=normNum(n), all=anyPersons(n);
+  pk=pk||{}; var ab=[];
+  list.forEach(function(n){ var a=anyPersons(n), x=a.length>1?a.filter(function(y){ return y.b===pk[normNum(n)]; })[0]:a[0]; if(x&&brgAttSt(x)==='прогул') ab.push(n+' '+shortName(x.p.name)); });
+  return (ab.length?'<p class="brgab">В табеле прогул: '+ab.length+' чел. — '+esc(ab.join(', '))+'</p>':'')+list.map(function(n,i){ var k=normNum(n), all=anyPersons(n);
     if(all.length>1){
       return '<div class="xrow xdup"><b>'+(i+1)+'.</b> '+esc(n)+' <span class="xno">одинаковый табельный № у '+all.length+' чел. — выберите, кого взять в бригаду:</span><div class="xdupb">'+
-        all.map(function(x){ return '<button type="button" class="ndchip'+(pk[k]===x.b?' on':'')+'" data-a="brgpk" data-n="'+esc(k)+'" data-b="'+x.b+'">'+esc(x.p.name)+' <small>'+BOOKS[x.b]+(x.p.role?' · '+esc(x.p.role):'')+'</small></button>'; }).join('')+'</div></div>';
+        all.map(function(x){ return '<button type="button" class="ndchip'+(pk[k]===x.b?' on':'')+'" data-a="brgpk" data-n="'+esc(k)+'" data-b="'+x.b+'">'+esc(x.p.name)+' <small>'+BOOKS[x.b]+(x.p.role?' · '+esc(x.p.role):'')+'</small>'+brgAttHtml(x)+'</button>'; }).join('')+'</div></div>';
     }
     var x=all[0]||anyPerson(n);
     var gone=x&&firedOn(x.p,today());
-    return '<div class="xrow'+(x&&!gone?'':' xbad')+'"><b>'+(i+1)+'.</b> '+esc(n)+' '+(x?esc(x.p.name)+' <small>'+esc(x.p.role||'')+'</small>'+(gone?' <span class="xno">уволен — проверьте №</span>':''):'<span class="xno">нет на участке — проверьте табельный №</span>')+'</div>';
+    return '<div class="xrow'+(x&&!gone&&brgAttSt(x)!=='прогул'?'':' xbad')+'"><b>'+(i+1)+'.</b> '+esc(n)+' '+(x?esc(x.p.name)+' <small>'+esc(x.p.role||'')+'</small>'+(gone?' <span class="xno">уволен — проверьте №</span>':brgAttHtml(x)):'<span class="xno">нет на участке — проверьте табельный №</span>')+'</div>';
   }).join('');
 }
 function brgDups(list,pk){ pk=pk||{}; return list.filter(function(n){ return anyPersons(n).length>1&&!(pk[normNum(n)]==='rf'||pk[normNum(n)]==='are'); }); }
@@ -5063,7 +5078,7 @@ function tkLeadOpts(){ var o=brgSt(), seen={}, out=[]; (bdLeads||[]).concat(o.tb
 function myTasks(d){ return bdItems(d).filter(function(x){ return x.kind==='task'&&fioKey(x.data.brig)===fioKey(myFio()); }); }
 /* --- бригада (бригадир): численность на сегодня по своему наряд-заданию --- */
 function brgRender(){
-  var d=today(), o=brgSt(); bdFetch(d,false); bdFetch(addDays(d,-1),false); if(syncOn()&&!brgNdAt){ brgNdAt=1; call({action:'ndlist'}).then(function(j){ var st=ndSt(); st.list=Array.isArray(j.list)?j.list:[]; ndSave(st); if(ui.view==='brig') renderX(); }).catch(function(){}); }
+  var d=today(), o=brgSt(); brgAttPull(); bdFetch(d,false); bdFetch(addDays(d,-1),false); if(syncOn()&&!brgNdAt){ brgNdAt=1; call({action:'ndlist'}).then(function(j){ var st=ndSt(); st.list=Array.isArray(j.list)?j.list:[]; ndSave(st); if(ui.view==='brig') renderX(); }).catch(function(){}); }
   var mine=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0], tasks=myTasks(d), mineM=bdRaw(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d)&&x.data&&x.data.into; })[0];
   if(mineM) return '<h2 class="dh2">Бригада</h2><p class="xdnote">Ваша бригада на '+esc(dmyLong(d))+' включена в бригаду <b>'+esc(whoBase(mineM.data.intoLead||''))+'</b> и работает по его наряду-допуску. Наряд-задание и численность ведёт он, подавать численность не нужно.</p>'+(tasks.length?tasks.map(tkCard).join(''):'');
   var obj=(mine&&mine.obj)||(tasks[0]&&tasks[0].obj)||o.obj||ND_OBJS[0], nums=o.nums!=null?o.nums:((mine&&mine.data&&mine.data.nums)||[]).join(' ');
