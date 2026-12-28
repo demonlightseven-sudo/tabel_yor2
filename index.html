@@ -335,6 +335,11 @@ body.lg-open{overflow:hidden}
 .lgbox label{font-size:14px;color:var(--muted);margin-top:4px}
 .lgbox input{width:100%;box-sizing:border-box;font-size:18px}
 .lgbox select{width:100%;min-height:48px;font-size:17px}.lgbox [hidden]{display:none}#lgpw,#lgnew{display:flex;flex-direction:column;gap:6px}
+.lglang{display:inline-flex;align-self:flex-end;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lglang button{border:0;border-radius:0;min-height:40px;height:auto;padding:6px 18px;font-weight:700;font-size:15px;background:var(--surface);color:var(--muted)}
+.lglang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#login[dir=rtl] .lgroles button{align-items:flex-start;text-align:right}
+#login[dir=rtl] .lgbox{font-family:"IBM Plex Sans Arabic",Tahoma,"Segoe UI",sans-serif}
 .lggo{margin-top:8px;font-weight:700;background:var(--ink);color:var(--bg);border-color:var(--ink)}
 body.ro-day #list [data-a=set],body.ro-day #list [data-a=hstep],body.ro-day #list [data-a=hset],body.ro-day [data-a=go],body.ro-day [data-a=scan],body.ro-day [data-a=undo]{opacity:.4}
 body.ro-day #stats::before{content:attr(data-ro);display:block;margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--off-bg);color:var(--off-t);font-weight:600;font-size:14px}
@@ -1000,7 +1005,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='314';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='315';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1272,9 +1277,48 @@ function lgLoadUsers(){
   if(lgULoad) return; lgULoad=true;
   ulistLoad().then(function(us){ lgUsers=us; },function(){ lgUsers=false; }).then(function(){ lgULoad=false; var w=$('login'); if(w&&!w.hidden&&lgSel) showLogin($('lgmsg')?$('lgmsg').textContent:''); });
 }
+/* язык экрана входа: русский или арабский; этот же выбор открывает на нужном языке раздел «Склад» */
+var LG_LANG_KEY='sklad_uor2_lang', lgLang=(function(){ try{ return localStorage.getItem(LG_LANG_KEY)==='ar'?'ar':'ru'; }catch(e){ return 'ru'; } })();
+var LG_AR={
+'Табель — вход':'تسجيل الدخول',
+'Выберите свой отдел и уровень доступа, затем себя из списка.':'اختر القسم ومستوى الصلاحية، ثم اختر اسمك من القائمة.',
+'Отдел':'القسم','— выберите отдел —':'— اختر القسم —','Уровень доступа':'مستوى الصلاحية',
+'В этом отделе уровни доступа пока не созданы.':'لا توجد مستويات صلاحية في هذا القسم بعد.',
+'Руководство проекта':'إدارة المشروع','Строительно-монтажный участок (СМР)':'قسم أعمال البناء والتركيب',
+'Производственно-технический отдел (ПТО)':'القسم الفني والإنتاجي','Отдел входного контроля (ОВК)':'قسم فحص المواد الواردة',
+'Сметно-договорный отдел (СДО)':'قسم التكاليف والعقود','Отдел закупок':'قسم المشتريات','Склад':'المخزن','Проектный отдел':'قسم التصميم',
+'Руководитель проекта':'مدير المشروع','Начальник участка':'رئيس الموقع','Техник (помощник)':'فني (مساعد)','Прораб':'مشرف العمل',
+'Бригадир участка':'رئيس عمال الموقع','Техник участка':'فني الموقع','Бригадир':'رئيس الفرقة','Переводчик':'مترجم','Кладовщик':'أمين المخزن',
+'Загружаю список пользователей…':'جارٍ تحميل قائمة المستخدمين…',
+'Ваше ФИО':'اسمك الكامل','— выберите себя из списка —':'— اختر اسمك من القائمة —','— выберите из списка —':'— اختر من القائمة —',
+'Если вас нет в списке — попросите начальника участка или техника добавить вас в «Пользователях».':'إذا لم يكن اسمك في القائمة فاطلب من رئيس الموقع أو الفني إضافتك في «المستخدمون».',
+'На этом уровне пока нет ни одного пользователя. Попросите начальника участка или техника добавить вас в «Пользователях».':'لا يوجد مستخدمون في هذا المستوى بعد. اطلب من رئيس الموقع أو الفني إضافتك في «المستخدمون».',
+'Ваша фамилия (видна в отметках)':'اسم العائلة (يظهر في السجلات)','Пароль':'كلمة المرور','Войти':'دخول',
+'После входа ФИО запоминается на этом телефоне. Сменить его можно только с паролем.':'بعد الدخول يُحفظ الاسم على هذا الهاتف، ولا يمكن تغييره إلا بكلمة المرور.',
+'Выберите уровень доступа.':'اختر مستوى الصلاحية.','Выберите себя из списка.':'اختر اسمك من القائمة.','Введите пароль.':'أدخل كلمة المرور.',
+'Выберите своё ФИО из списка — без этого войти нельзя.':'اختر اسمك من القائمة، فلا يمكن الدخول بدون ذلك.',
+'Проверяю…':'جارٍ التحقق…','Неверный пароль.':'كلمة المرور غير صحيحة.',
+'Этого ФИО нет в списке бригадиров.':'هذا الاسم غير موجود في قائمة رؤساء الفرق.',
+'Эта учётная запись отключена или изменена. Выберите себя заново.':'هذا الحساب معطَّل أو تم تغييره. اختر اسمك من جديد.',
+'Вас нет в списке пользователей. Попросите начальника участка или техника добавить вас.':'اسمك غير موجود في قائمة المستخدمين. اطلب من رئيس الموقع أو الفني إضافتك.',
+'Слишком много попыток. Подождите 15 минут.':'محاولات كثيرة. انتظر 15 دقيقة.',
+'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.':'لا يوجد اتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.',
+'Вход обновлён: выберите себя из списка и войдите заново.':'تم تحديث الدخول: اختر اسمك من القائمة وسجّل الدخول من جديد.',
+'Данные входа изменены. Войдите заново.':'تم تغيير بيانات الدخول. سجّل الدخول من جديد.'
+};
+function lgTr(){
+  var w=document.getElementById('login'); if(!w) return;
+  w.setAttribute('dir',lgLang==='ar'?'rtl':'ltr'); w.setAttribute('lang',lgLang);
+  if(lgLang!=='ar') return;
+  var tw=document.createTreeWalker(w,NodeFilter.SHOW_TEXT,null), n, list=[];
+  while((n=tw.nextNode())) list.push(n);
+  list.forEach(function(n){ var t=n.nodeValue, k=t.trim(); if(k&&Object.prototype.hasOwnProperty.call(LG_AR,k)) n.nodeValue=t.replace(k,LG_AR[k]); });
+}
+var lgObs=null;
 function showLogin(msg){
   var w=document.getElementById('login'); if(!w){ w=document.createElement('div'); w.id='login'; document.body.appendChild(w); }
   w.hidden=false; document.body.classList.add('lg-open');
+  if(!lgObs&&window.MutationObserver){ lgObs=new MutationObserver(function(){ lgTr(); }); lgObs.observe(w,{childList:true,subtree:true,characterData:true}); }
   if(lgUsers===null) lgLoadUsers();
   var m=lgSel==='mont'||lgSel==='perev', list=Array.isArray(lgUsers)?lgUsers.filter(function(u){ return u.role===lgSel||(lgSel==='mont'&&u.role==='brigu'); }):[], useList=Array.isArray(lgUsers)&&list.length>0, body='';
   if(lgSel){
@@ -1288,12 +1332,13 @@ function showLogin(msg){
   }
   if(lgSel&&!lgDept) lgDept=roleDept(lgSel);
   var dRoles=ROLES.filter(function(r){ return lgDept&&roleDept(r.id)===lgDept; });
-  w.innerHTML='<div class="lgbox"><h2>Табель — вход</h2><p class="lgsub">Выберите свой отдел и уровень доступа, затем себя из списка.</p>'+
+  w.innerHTML='<div class="lgbox"><div class="lglang" role="group" aria-label="Язык / اللغة"><button data-a="lglang" data-l="ru" lang="ru" aria-pressed="'+(lgLang==='ru')+'">Рус</button><button data-a="lglang" data-l="ar" lang="ar" aria-pressed="'+(lgLang==='ar')+'">عربي</button></div><h2>Табель — вход</h2><p class="lgsub">Выберите свой отдел и уровень доступа, затем себя из списка.</p>'+
     '<label for="lgdept">Отдел</label><select id="lgdept"><option value="">— выберите отдел —</option>'+DEPTS.map(function(x){ return '<option value="'+x.id+'"'+(x.id===lgDept?' selected':'')+'>'+esc(x.name)+'</option>'; }).join('')+'</select>'+
     (lgDept?'<label class="lgdl">Уровень доступа</label>'+(dRoles.length?'':'<p class="lgsub">В этом отделе уровни доступа пока не созданы.</p>'):'')+'<div class="lgroles">'+
     dRoles.map(function(r){ return '<button data-a="lgrole" data-r="'+r.id+'" aria-pressed="'+(lgSel===r.id)+'">'+esc(r.name)+'</button>'; }).join('')+'</div>'+body+
     (lgSel?'<button class="lggo" data-a="lggo">Войти</button>':'')+'<p class="lgmsg" id="lgmsg">'+esc(msg||'')+'</p></div>';
   var ds=$('lgdept'); if(ds) ds.onchange=function(){ lgDept=ds.value; if(lgSel&&roleDept(lgSel)!==lgDept) lgSel=''; showLogin(''); };
+  lgTr();
 }
 /* показать/скрыть поле пароля и ФИО по выбору в списке */
 function lgSync(){
@@ -4185,6 +4230,7 @@ document.addEventListener('click',function(e){
   if(a==='site'){ siteCur=el.dataset.s; try{ localStorage.setItem(SITE_KEY,siteCur); }catch(e){} render(); if(siteById(siteCur).live) pull(); return; }
   if(a==='lgrole'){ lgSel=el.dataset.r; showLogin(''); var pw=$('lguid')||$('lgpass')||$('lgfio'); if(pw) pw.focus(); return; }
   if(a==='lggo'){ lgSubmit(); return; }
+  if(a==='lglang'){ lgLang=el.dataset.l==='ar'?'ar':'ru'; try{ localStorage.setItem(LG_LANG_KEY,lgLang); }catch(e){} showLogin(''); return; }
   if(a==='logout'){ closeSheet(); if(auth&&auth.locked){ lockedLogout(); return; } if(confirm('Выйти и сменить уровень доступа?')) logout(''); return; }
   if(a==='adper'){ var an=Number(el.dataset.n); if([7,14,30].indexOf(an)>=0){ adPer=an; try{ localStorage.setItem('tabel-adper',String(an)); }catch(e){} if(ui.view==='board') renderX(); } return; }
   if(!roleClick(a,el)) return;
