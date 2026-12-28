@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c5ea6">
+<title>Склад — УОР №2 АРЕ НЭПТ</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}
+
+/* Layout: рабочее место кладовщика — шапка со статусом связи, вкладки, одна рабочая панель; инвентарные номера оформлены как бирки */
+:root{
+  --bg:#edf0f3;--surface:#ffffff;--sunk:#e3e8ed;--ink:#17212c;--muted:#5a6775;--line:#d2d9e1;
+  --accent:#1c5ea6;--accent-ink:#ffffff;--accent-soft:#dde9f6;
+  --tag:#f2b01e;--tag-ink:#2b1e00;
+  --ok:#2a7849;--ok-bg:#e1f1e7;--warn:#a5520f;--warn-bg:#fae9d8;--bad:#b3261e;--bad-bg:#fae2df;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-disp:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f151c;--surface:#17202a;--sunk:#111a22;--ink:#e4e9ee;--muted:#93a0ae;--line:#2a3643;
+  --accent:#6aa6ea;--accent-ink:#0b1622;--accent-soft:#1c2e44;--tag:#f0b429;--tag-ink:#231800;
+  --ok:#62c48d;--ok-bg:#163223;--warn:#e69552;--warn-bg:#3a2513;--bad:#f2766c;--bad-bg:#3b1a18;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f151c;--surface:#17202a;--sunk:#111a22;--ink:#e4e9ee;--muted:#93a0ae;--line:#2a3643;
+  --accent:#6aa6ea;--accent-ink:#0b1622;--accent-soft:#1c2e44;--tag:#f0b429;--tag-ink:#231800;
+  --ok:#62c48d;--ok-bg:#163223;--warn:#e69552;--warn-bg:#3a2513;--bad:#f2766c;--bad-bg:#3b1a18;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:15px;line-height:1.45}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{background:var(--surface);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px 10px}
+.brand{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}
+header.top nav.tabs .wrap{flex-wrap:nowrap}
+.brand h1{font-family:var(--f-disp);font-weight:700;font-size:24px;letter-spacing:.01em;margin:0;line-height:1.1;text-wrap:balance}
+.brand small{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--sunk);color:var(--muted);white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.ok{color:var(--ok);background:var(--ok-bg);border-color:transparent}.pill.ok::before{background:var(--ok)}
+.pill.err{color:var(--bad);background:var(--bad-bg);border-color:transparent}.pill.err::before{background:var(--bad)}
+.pill.busy::before{background:var(--accent)}
+nav.tabs{overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs .wrap{display:flex;gap:2px}
+nav.tabs button{font:600 14px var(--f-ui);background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:10px 12px;cursor:pointer;white-space:nowrap;display:flex;gap:6px;align-items:center}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button:hover{color:var(--ink)}
+.count{font:600 11.5px var(--f-mono);background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 7px}
+main .wrap{padding-block:18px 48px;display:flex;flex-direction:column;gap:16px}
+
+.demo{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;font-size:14px}
+.demo b{font-weight:600}.demo span{flex:1;min-width:220px}
+
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h2{font-family:var(--f-disp);font-weight:600;font-size:18px;margin:0;letter-spacing:.01em}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0;font-weight:600}
+.hint{color:var(--muted);font-size:13px;margin:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>*{min-width:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);font-weight:500;flex:1;min-width:130px}
+input,select,textarea{font:15px var(--f-ui);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
+textarea{font-family:var(--f-mono);font-size:13px;min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+input.big{font:600 24px var(--f-mono);padding:12px 14px;letter-spacing:.04em}
+.btn{font:600 14px var(--f-ui);border-radius:8px;padding:9px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--sunk)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{font-size:13px;padding:5px 10px}
+.btn.danger{color:var(--bad)}
+.btn.confirm{background:var(--bad);color:#fff;border-color:var(--bad)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:flex-start}
+.seg button{font:600 13.5px var(--f-ui);border:0;background:var(--surface);color:var(--muted);padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+
+.xl{font:700 19px var(--f-disp);letter-spacing:.02em;padding:16px 18px;border-radius:10px;width:100%;margin-top:auto}
+.xl:disabled{background:var(--sunk);color:var(--muted);border-color:var(--line);cursor:not-allowed;filter:none}
+.xl.back{background:var(--ok);border-color:var(--ok);color:#fff}
+.prev{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:center;min-height:62px;background:var(--sunk)}
+.prev .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.prev .nm b{font-weight:600;font-size:16px;line-height:1.25}
+.prev .nm span{font-size:13px;color:var(--muted)}
+.prev.ok{background:var(--ok-bg);border-color:transparent}
+.prev.hand{background:var(--accent-soft);border-color:transparent}
+.prev.bad{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
+.prev .inv{font-size:16px;padding-block:4px;padding-inline:14px 10px}
+/* арабский интерфейс */
+:root[dir="rtl"]{--f-ui:"IBM Plex Sans Arabic","IBM Plex Sans",Tahoma,sans-serif;--f-disp:"IBM Plex Sans Arabic","IBM Plex Sans Condensed",Tahoma,sans-serif}
+:root[dir="rtl"] .brand h1{letter-spacing:0}
+:root[dir="rtl"] .panel h3,:root[dir="rtl"] th{letter-spacing:0;text-transform:none}
+.lang{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{font:600 12.5px var(--f-ui);border:0;background:var(--surface);color:var(--muted);padding:5px 11px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.lang button[lang="ar"]{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
+.ltr{direction:ltr;unicode-bidi:isolate}
+/* бирка инвентарного номера */
+.inv{display:inline-flex;align-items:center;font:600 13px var(--f-mono);background:var(--tag);color:var(--tag-ink);padding-block:2px;padding-inline:12px 8px;border-start-start-radius:3px;border-end-start-radius:3px;border-start-end-radius:6px;border-end-end-radius:6px;position:relative;white-space:nowrap;letter-spacing:.02em;direction:ltr;unicode-bidi:isolate}
+.inv::before{content:"";position:absolute;inset-inline-start:4px;top:50%;width:4px;height:4px;margin-top:-2px;border-radius:50%;background:var(--surface)}
+.tabno{font:600 13px var(--f-mono);color:var(--muted)}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.chip.store{background:var(--ok-bg);color:var(--ok)}
+.chip.hand{background:var(--accent-soft);color:var(--accent)}
+.chip.late{background:var(--warn-bg);color:var(--warn)}
+.chip.off{background:var(--sunk);color:var(--muted)}
+
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface);min-width:0}
+.card.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.who{display:flex;gap:12px;align-items:center}
+.ava{width:44px;height:44px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:700 16px var(--f-disp);flex:none}
+.who .n{font-weight:600;font-size:16px;line-height:1.2}
+.who .p{color:var(--muted);font-size:13px}
+.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.items li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.items li:first-child{border-top:0}
+.items .nm{flex:1;min-width:140px}
+.items .tm{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);font-size:14px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font:700 26px var(--f-disp);font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{font-size:12.5px;color:var(--muted)}
+.stat.late b{color:var(--warn)}
+.hands{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+@media (max-width:400px){.hands{grid-template-columns:minmax(0,1fr)}}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+.tabno,td.tm,.tm{unicode-bidi:isolate}
+th,td{text-align:start;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--sunk);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+th.r{text-align:end}
+td.num{text-align:end;font-variant-numeric:tabular-nums;font-family:var(--f-mono);font-weight:500}
+td.tm{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;flex-direction:column;gap:8px;width:min(520px,calc(100% - 32px));pointer-events:none}
+.t{padding:12px 16px;border-radius:10px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.18);pointer-events:auto}
+.t.ok{background:var(--ok);color:#fff}.t.err{background:var(--bad);color:#fff}.t.info{background:var(--ink);color:var(--bg)}
+.notice{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);color:var(--warn);padding:10px 12px;border-radius:8px;font-size:14px}
+.notice span{flex:1;min-width:200px}
+details summary{cursor:pointer;font-weight:600;font-size:14px}
+code{font-family:var(--f-mono);font-size:13px;background:var(--sunk);padding:1px 5px;border-radius:4px}
+@media (prefers-reduced-motion:no-preference){.t{animation:up .18s ease-out}@keyframes up{from{transform:translateY(8px);opacity:.4}}}
+/* внутри приложения участка: заголовок раздела показывает само приложение */
+html.emb .brand h1{display:none}
+html.emb header.top .wrap{padding-block:8px 6px}
+.notice.ro{margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <div class="brand"><h1 id="ttl">Склад УОР №2</h1><small id="sub">Учёт инструмента и материалов участка</small></div>
+  <div class="lang" role="group" aria-label="Язык / اللغة"><button data-lang="ru" lang="ru">Рус</button><button data-lang="ar" lang="ar">عربي</button></div>
+  <span id="sync" class="pill">…</span>
+  <button id="outBtn" class="btn sm" hidden></button>
+</div>
+<nav class="tabs" id="nav" aria-label="Разделы"><div class="wrap" id="tabs"></div></nav>
+</header>
+<main><div class="wrap" id="view"></div></main>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+const LS='sklad_uor2_v3',LS_LANG='sklad_uor2_lang',APP='314';
+
+/* ---------- вход: учётная запись и уровень доступа приложения участка «УОР №2 АРЕ НЭПТ» ---------- */
+const EMB=(()=>{try{return window.parent!==window}catch(e){return true}})();
+if(EMB)document.documentElement.classList.add('emb');
+const AUTH_KEY='tabel-auth-v1',SYNC_KEY='tabel-app-sync-v1';
+const API_DEFAULT='https://tabel-uor2.demonlightseven.workers.dev/';
+const API_OK=/^https:\/\/[\w-]+\.demonlightseven\.workers\.dev\/?$|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//;
+function readAuth(){
+  try{const a=JSON.parse(localStorage.getItem(AUTH_KEY)||'null');let s=null;try{s=JSON.parse(localStorage.getItem(SYNC_KEY)||'null')}catch(e){}
+    if(a&&typeof a.token==='string'&&a.token&&a.role)return{role:a.role,token:a.token,fio:a.fio||'',url:s&&API_OK.test(s.url||'')?s.url:API_DEFAULT}}catch(e){}
+  return null;
+}
+const AUTH=readAuth();
+/* смотрят: начальник участка, прораб, техник, техник участка, кладовщик; изменяют: начальник участка, прораб, кладовщик (сервер проверяет то же самое) */
+const CAN_VIEW={nach:1,prorab:1,tech:1,techu:1,sklad:1},CAN_EDIT={nach:1,prorab:1,sklad:1};
+const allowed=!!(AUTH&&CAN_VIEW[AUTH.role]);
+let canEdit=!!(AUTH&&CAN_EDIT[AUTH.role]);
+function signOut(){try{localStorage.removeItem(AUTH_KEY);const s=JSON.parse(localStorage.getItem(SYNC_KEY)||'null');if(s){s.code='';localStorage.setItem(SYNC_KEY,JSON.stringify(s))}}catch(e){}location.replace('index.html')}
+if(!EMB&&!allowed){location.replace('index.html');return}
+
+/* ---------- язык интерфейса: русский / арабский (литературный) ---------- */
+let LANG='ru';try{const l=localStorage.getItem(LS_LANG);if(l==='ar'||l==='ru')LANG=l}catch(e){}
+const AR={
+'Склад УОР №2':'مخزن قسم UOR رقم 2',
+'Учёт инструмента и материалов':'حصر الأدوات والمواد',
+' · кладовщик: {0}':' · أمين المخزن: {0}',
+'Разделы':'الأقسام',
+'Выдача / возврат':'الصرف / الإرجاع','Кто чем пользуется':'الأدوات لدى العمال','Склад':'المخزن','Приход':'الوارد','Справочники':'البيانات المرجعية','Журнал':'السجل',
+'Номенклатура добавлена':'إضافة صنف','Номенклатура удалена':'حذف صنف','Работник добавлен':'إضافة عامل','Работник удалён':'حذف عامل',
+'Приход инструмента':'ورود أداة','Выдача инструмента':'صرف أداة','Возврат инструмента':'إرجاع أداة','Списание инструмента':'شطب أداة',
+'Приход материала':'ورود مادة','Выдача материала':'صرف مادة',
+'Такая номенклатура уже есть':'هذا الصنف موجود بالفعل','Номенклатура не найдена':'الصنف غير موجود',
+'Табельный номер {0} уже занят':'الرقم الوظيفي {0} مستخدم بالفعل','Работник не найден':'العامل غير موجود',
+'У работника на руках инструмент — сначала примите его':'في عهدة العامل أدوات، يجب استلامها أولًا',
+'Инвентарный номер — от 0001 до 9999':'رقم الجرد من 0001 إلى 9999',
+'Инвентарный № {0} уже числится на складе':'رقم الجرد {0} مسجَّل بالفعل في المخزن',
+'Не выбрана номенклатура':'لم يُحدَّد الصنف','Инструмент {0} не найден':'الأداة {0} غير موجودة',
+'Инструмент {0} уже выдан: {1}':'الأداة {0} مصروفة بالفعل إلى: {1}','Табельный № {0} не найден':'الرقم الوظيفي {0} غير موجود',
+'Инструмент {0} не числится на руках':'الأداة {0} ليست في عهدة أحد',
+'Списать можно только инструмент, который на складе':'لا يمكن شطب إلا الأداة الموجودة في المخزن',
+'Укажите количество':'أدخل الكمية','Недостаточно на складе: остаток {0} {1}':'الكمية في المخزن غير كافية: الرصيد {0} {1}',
+'Неизвестная операция':'عملية غير معروفة','таб. {0}':'رقم وظيفي {0}','{0} (таб. {1})':'{0} (رقم وظيفي {1})',
+'Локально · только это устройство':'محلي · هذا الجهاز فقط','Синхронизация…':'جارٍ المزامنة…','Синхронизировано {0}':'تمت المزامنة {0}',
+'Неверный ключ доступа':'مفتاح الوصول غير صحيح','Сервер ответил {0}':'رد الخادم بالرمز {0}','Нет связи':'لا يوجد اتصال',' · в очереди {0}':' · في الانتظار {0}',
+'Сейчас открыты примеры':'المعروض الآن بيانات تجريبية',
+' — работники, номенклатура и выдачи вымышленные. Посмотрите, как всё устроено, затем удалите их и заведите свои данные.':'، فالعمال والأصناف وعمليات الصرف كلها افتراضية. اطّلع على طريقة العمل، ثم احذفها وأدخل بياناتك.',
+'Точно удалить примеры?':'هل تريد حذف البيانات التجريبية فعلًا؟','Удалить примеры и начать работу':'حذف البيانات التجريبية وبدء العمل',
+'на складе':'في المخزن','списан':'مشطوبة','не сдан вчера':'لم تُرجَع أمس','на руках':'في العهدة','не сдан':'لم تُرجَع',
+'с {0}':'منذ {0}','Принять':'استلام',
+'На руках · {0}':'في العهدة · {0}','Принять всё у работника':'استلام كل الأدوات من العامل','Инструмента на руках нет.':'لا توجد أدوات في عهدته.',
+'Выдать материал работнику':'صرف مادة للعامل','Номенклатура':'الصنف','Кол-во':'الكمية','Выдать':'صرف',
+'Материал списывается со склада на работника и обратно не возвращается.':'تُخصم المادة من المخزن باسم العامل ولا تُرجَع.',
+'Материал выдан сегодня':'المواد المصروفة اليوم',
+'Табельный № {0} не найден в списке работников.':'الرقم الوظيفي {0} غير موجود في قائمة العمال.',
+'Введите табельный номер с карточки работника — здесь появится его карточка и инструмент на руках.':'أدخل الرقم الوظيفي من بطاقة العامل، وستظهر هنا بطاقته والأدوات التي في عهدته.',
+'1. Карточка работника':'1. بطاقة العامل','Табельный номер':'الرقم الوظيفي','например 10234':'مثلًا 10234',
+'2. Инвентарный номер':'2. رقم الجرد','Четыре цифры с бирки инструмента':'أربعة أرقام من بطاقة الأداة',
+'Начните вводить номер — здесь появится, какой это инструмент.':'ابدأ بإدخال الرقم، وسيظهر هنا اسم الأداة.',
+'Отмена':'إلغاء','Выдать инструмент':'صرف الأداة','Работник':'العامل',
+'единиц инструмента':'إجمالي الأدوات','на руках у {0} чел.':'في عهدة {0} من العمال','не сдано с прошлых дней':'لم تُرجَع من أيام سابقة',
+'Поиск по ФИО, табельному, инвентарному номеру или названию':'البحث بالاسم أو الرقم الوظيفي أو رقم الجرد أو اسم الأداة','Поиск':'بحث',
+'Ничего не найдено.':'لا توجد نتائج.',
+'Весь инструмент на складе. Выдачи появятся здесь сразу после отметки во вкладке «Выдача / возврат».':'جميع الأدوات في المخزن. ستظهر عمليات الصرف هنا فور تسجيلها في قسم «الصرف / الإرجاع».',
+'Инструмент':'الأدوات','Материалы':'المواد','Материал':'المادة','Ед.':'الوحدة','Остаток':'الرصيد','Пришло':'الوارد','Выдано':'المصروف',
+'Материалов в номенклатуре пока нет. Добавьте их в «Справочниках».':'لا توجد مواد في دليل الأصناف بعد. أضفها في «البيانات المرجعية».',
+'Все':'الكل','На складе':'في المخزن','На руках':'في العهدة','Списанные':'المشطوبة',
+'Инв. №':'رقم الجرد','Наименование':'الاسم','Состояние':'الحالة','У кого':'لدى','С':'منذ',
+'Подтвердить списание':'تأكيد الشطب','Списать':'شطب','Нет инструмента в этом списке.':'لا توجد أدوات في هذه القائمة.',
+'Номенклатура (инструмент)':'الصنف (أداة)','Кол-во, шт':'العدد، قطعة','Первый инвентарный №':'أول رقم جرد','Накладная / требование №':'رقم إذن التسليم / الطلب',
+'Номер — четыре цифры, от 0001. Если поле пустое, берётся следующий свободный: {0}. При количестве больше 1 номера идут подряд.':'رقم الجرد أربعة أرقام بدءًا من 0001. إذا تُرك الحقل فارغًا يُستخدم أول رقم متاح: {0}. عند إدخال أكثر من قطعة تُرقَّم بالتسلسل.',
+'Оприходовать инструмент':'تسجيل ورود الأداة','Сначала добавьте инструмент в номенклатуру во вкладке «Справочники».':'أضف الأداة أولًا إلى دليل الأصناف في قسم «البيانات المرجعية».',
+'Номенклатура (материал)':'الصنف (مادة)','Количество':'الكمية','Оприходовать материал':'تسجيل ورود المادة',
+'Сначала добавьте материал в номенклатуру во вкладке «Справочники».':'أضف المادة أولًا إلى دليل الأصناف في قسم «البيانات المرجعية».',
+'Приход с центрального склада':'الوارد من المخزن المركزي','Последние поступления':'آخر الواردات',' · накл. {0}':' · إذن {0}','Поступлений пока не было.':'لا توجد واردات بعد.',
+'Перфоратор Bosch GBH 2-28':'مثقاب Bosch GBH 2-28','Вид':'النوع','Добавить':'إضافة','Подтвердить':'تأكيد','Убрать':'إزالة','Номенклатура пуста.':'دليل الأصناف فارغ.',
+'Работники':'العمال','Табельный №':'الرقم الوظيفي','ФИО':'الاسم الكامل','Профессия':'المهنة','Загрузить список из Excel':'تحميل القائمة من Excel',
+'Скопируйте из табеля три столбца — табельный №, ФИО, профессия — и вставьте сюда. Подходят разделители Tab, «;» или «,». Уже существующие номера пропускаются.':'انسخ من سجل الدوام ثلاثة أعمدة: الرقم الوظيفي والاسم الكامل والمهنة، والصقها هنا. يُقبل الفاصل Tab أو «;» أو «,». تُتجاوز الأرقام الموجودة مسبقًا.',
+'Загрузить список':'تحميل القائمة','Таб. №':'الرقم الوظيفي','Удалить':'حذف','Работников пока нет.':'لا يوجد عمال بعد.',
+'Настройки и общая база':'الإعدادات وقاعدة البيانات المشتركة','Кладовщик (подпись в журнале)':'أمين المخزن (الاسم في السجل)',
+'Чтобы кладовщик и руководители видели одни и те же данные с разных телефонов, укажите адрес сервера Cloudflare и ключ доступа. Без сервера данные хранятся только в этом браузере.':'ليرى أمين المخزن والمسؤولون البيانات نفسها من هواتف مختلفة، أدخل عنوان خادم Cloudflare ومفتاح الوصول. بدون الخادم تُحفظ البيانات في هذا المتصفح فقط.',
+'Адрес сервера':'عنوان الخادم','Ключ доступа':'مفتاح الوصول','Сохранить и подключиться':'حفظ والاتصال','Синхронизировать сейчас':'مزامنة الآن','{0} · в очереди: {1}':'{0} · في الانتظار: {1}',
+'Подтвердить: стереть данные на этом устройстве':'تأكيد: مسح البيانات من هذا الجهاز','Стереть данные на этом устройстве':'مسح البيانات من هذا الجهاز',
+'→':'←','←':'→',
+'Все движения':'كل الحركات','Все записи':'كل السجلات','Списание':'الشطب','Дата':'التاريخ','Операция':'العملية','ФИО, инв. №, материал':'الاسم، رقم الجرد، المادة',
+'Скопировать для Excel':'نسخ إلى Excel','Скачать CSV':'تنزيل CSV','{0} записей':'{0} سجل',' · отклонено при синхронизации: {0}':' · رُفض أثناء المزامنة: {0}',
+'Время':'الوقت','Содержание':'التفاصيل','Кладовщик':'أمين المخزن','Записей нет.':'لا توجد سجلات.',
+'Накладная':'الإذن','Сначала введите табельный номер':'أدخل الرقم الوظيفي أولًا',
+'№ {0} не найден':'الرقم {0} غير موجود','Инструмент списан':'الأداة مشطوبة','Такого номера нет на складе участка':'هذا الرقم غير مسجَّل في مخزن الموقع',
+'На складе · будет выдан: {0}':'في المخزن · ستُصرف إلى: {0}','Выдать №{0} — {1}':'صرف رقم {0} إلى {1}','Введите табельный номер работника':'أدخل الرقم الوظيفي للعامل',
+'На руках: {0} · с {1}':'في عهدة: {0} · منذ {1}',' · не у этого работника':' · ليست لدى هذا العامل','Принять на склад №{0}':'إرجاع رقم {0} إلى المخزن',
+'Инвентарный № {0} не числится на складе участка':'رقم الجرد {0} غير مسجَّل في مخزن الموقع','Сначала введите табельный номер работника':'أدخل الرقم الوظيفي للعامل أولًا',
+'Выдан {0} — {1}':'صُرفت الأداة {0} إلى {1}','Принят на склад {0} от {1}':'أُرجعت الأداة {0} إلى المخزن من {1}',
+'Инструмент {0} числится за {1}.':'الأداة {0} مسجَّلة في عهدة {1}.','Принять на склад':'إرجاع إلى المخزن','Принят на склад {0}':'أُرجعت الأداة {0} إلى المخزن',
+'Принято на склад: {0} ед.':'أُرجع إلى المخزن: {0} قطعة','Выдано: {0} — {1}':'صُرف: {0} — {1}','Списан {0}':'شُطبت الأداة {0}',
+'Инвентарный номер — четыре цифры, от 0001 до 9999':'رقم الجرد أربعة أرقام، من 0001 إلى 9999','Номера выходят за 9999':'الأرقام تتجاوز 9999',
+'Оприходовано {0} ед.: {1}':'سُجِّل ورود {0} قطعة: {1}','Оприходовано: {0} — {1}':'سُجِّل ورود: {0} — {1}','Введите наименование':'أدخل الاسم','Добавлено: {0}':'أُضيف: {0}',
+'Нужны табельный номер и ФИО':'يلزم إدخال الرقم الوظيفي والاسم الكامل','Добавлен: {0}':'أُضيف: {0}',
+'Новых строк не найдено':'لم يُعثر على أسطر جديدة',' (пропущено {0})':' (تم تجاوز {0})','Загружено работников: {0}':'تم تحميل العمال: {0}',', пропущено: {0}':'، تم تجاوز: {0}',
+'Настройки сохранены':'حُفظت الإعدادات','Данные на этом устройстве стёрты':'مُسحت البيانات من هذا الجهاز',
+'Примеры удалены. Начните с номенклатуры и списка работников.':'حُذفت البيانات التجريبية. ابدأ بدليل الأصناف وقائمة العمال.',
+'Скопировано — вставьте в Excel':'تم النسخ، الصقه في Excel','Не удалось скопировать':'تعذّر النسخ',
+'Скачивание недоступно здесь — используйте «Скопировать для Excel»':'التنزيل غير متاح هنا، استخدم «نسخ إلى Excel»','Не удалось скачать файл':'تعذّر تنزيل الملف',
+'журнал_склада':'سجل_المخزن',
+'Вход в склад':'الدخول إلى المخزن','Ключ доступа к складу':'مفتاح الوصول إلى المخزن','Войти':'دخول',
+'Первый вход: придумайте ключ доступа (не короче 8 символов). Его же потом вводят на других телефонах.':'الدخول الأول: اختر مفتاح وصول (8 أحرف على الأقل). يُدخَل المفتاح نفسه لاحقًا على الهواتف الأخرى.',
+'Введите ключ доступа, который задал начальник участка.':'أدخل مفتاح الوصول الذي حدده رئيس الموقع.',
+'Ключ должен быть не короче 8 символов':'يجب ألا يقل المفتاح عن 8 أحرف','Нет связи с сервером':'لا يوجد اتصال بالخادم','Вход выполнен':'تم الدخول',
+'из табеля':'من سجل الدوام','нет в табеле':'غير موجود في سجل الدوام','Обновить из табеля':'تحديث من سجل الدوام',
+'Список работников подтягивается из табеля tabel-uor2 при каждой синхронизации: {0} чел., обновлено {1}.':'تُجلب قائمة العمال من سجل الدوام tabel-uor2 عند كل مزامنة: {0} عامل، آخر تحديث {1}.',
+'Список работников будет подтягиваться из табеля tabel-uor2 после подключения к серверу склада.':'ستُجلب قائمة العمال من سجل الدوام tabel-uor2 بعد الاتصال بخادم المخزن.',
+'Сервер склада пока не подключён к табелю — работников можно добавить вручную.':'خادم المخزن غير مرتبط بسجل الدوام بعد، ويمكن إضافة العمال يدويًا.',
+'Добавить вручную (кого нет в табеле)':'إضافة يدوية (لمن ليس في سجل الدوام)','Источник':'المصدر','вручную':'يدويًا',
+'Список из табеля обновлён: {0} чел.':'تم تحديث القائمة من سجل الدوام: {0} عامل','Инструмент ':'أداة ','Материал ':'مادة ',
+'Только просмотр. Выдачу, приём и приход оформляют кладовщик, прораб и начальник участка.':'للعرض فقط. يسجّل الصرف والاستلام والوارد أمين المخزن أو مشرف العمل أو رئيس الموقع.',
+' · только просмотр':' · للعرض فقط',
+'Только просмотр: изменять склад могут начальник участка, прораб и кладовщик':'للعرض فقط: التعديل متاح لرئيس الموقع ومشرف العمل وأمين المخزن',
+'Выйти':'خروج','Точно выйти?':'تأكيد الخروج؟','К приложению':'إلى التطبيق',
+'Общая база':'قاعدة البيانات المشتركة',
+'Данные склада хранятся на сервере приложения участка и одинаковы на всех телефонах. Подпись в журнале ставится по учётной записи.':'تُحفظ بيانات المخزن على خادم تطبيق الموقع وهي نفسها على جميع الهواتف. يُسجَّل الاسم في السجل حسب حساب المستخدم.',
+'Подтвердить: загрузить заново':'تأكيد: إعادة التحميل','Загрузить данные с сервера заново':'إعادة تحميل البيانات من الخادم',
+'Данные загружаются с сервера заново':'جارٍ إعادة تحميل البيانات من الخادم',
+'Вход устарел — войдите заново':'انتهت صلاحية الدخول، سجّل الدخول من جديد','Нет доступа к складу':'لا توجد صلاحية للوصول إلى المخزن','Вход не выполнен':'لم يتم تسجيل الدخول',
+'Раздел «Склад» доступен начальнику участка, прорабу, технику, технику участка и кладовщику. Войдите в приложение под своей учётной записью.':'قسم «المخزن» متاح لرئيس الموقع ومشرف العمل والفني وفني الموقع وأمين المخزن. سجّل الدخول إلى التطبيق بحسابك.',
+'Список работников подтягивается из табеля участка: {0} чел., обновлено {1}.':'تُجلب قائمة العمال من سجل دوام الموقع: {0} عامل، آخر تحديث {1}.',
+'Список работников подтянется из табеля участка при первой синхронизации.':'ستُجلب قائمة العمال من سجل دوام الموقع عند أول مزامنة.'
+};
+const T=(s,...a)=>((LANG==='ar'&&AR[s])||s).replace(/\{(\d)\}/g,(_,i)=>a[i]==null?'':a[i]);
+const UNIT_AR={'шт':'قطعة','компл':'طقم','м':'م','м²':'م²','м³':'م³','кг':'كغ','т':'طن','л':'لتر','уп':'عبوة','рул':'لفة','бал':'أسطوانة'};
+const U=u=>LANG==='ar'?(UNIT_AR[u]||u):u;
+const LOC=()=>LANG==='ar'?'ar':'ru';
+function applyLang(){
+  const r=document.documentElement;r.lang=LANG;r.dir=LANG==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)));
+  document.title=T('Склад УОР №2');
+}
+
+const tabsNow=()=>canEdit?TABS:TABS.filter(t=>t[0]==='hands'||t[0]==='stock'||t[0]==='log');
+const TABS=[['issue','Выдача / возврат'],['hands','Кто чем пользуется'],['stock','Склад'],['income','Приход'],['refs','Справочники'],['log','Журнал']];
+const UNITS=['шт','компл','м','м²','м³','кг','т','л','уп','рул','бал'];
+const OPN={nom_add:'Номенклатура добавлена',nom_del:'Номенклатура удалена',wrk_add:'Работник добавлен',wrk_del:'Работник удалён',
+  tool_in:'Приход инструмента',tool_out:'Выдача инструмента',tool_back:'Возврат инструмента',tool_off:'Списание инструмента',
+  mat_in:'Приход материала',mat_out:'Выдача материала'};
+
+let db={confirmed:[],pending:[],lastSeq:0,settings:{url:'',key:'',by:''},demo:false,roster:{list:[],at:0,linked:false}};
+let S=null;
+const ui={tab:'issue',worker:'',stockMode:'tool',incMode:'tool',toolFilter:'all',confirm:null,notice:null,lastInv:''};
+let syncState={k:'local',key:'Локально · только это устройство',args:[]};
+
+function load(){try{const s=localStorage.getItem(LS);if(s){const d=JSON.parse(s);db=Object.assign(db,d);db.settings=Object.assign({url:'',key:'',by:''},d.settings||{});db.roster=Object.assign({list:[],at:0,linked:false},d.roster||{})}}catch(e){}}
+function save(){try{localStorage.setItem(LS,JSON.stringify(db))}catch(e){}}
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normInv=s=>{const d=String(s||'').replace(/\D/g,'');return d&&d.length<=4?d.padStart(4,'0'):d};
+const normTab=s=>String(s||'').trim().replace(/\s+/g,'');
+const pad=n=>String(n).padStart(2,'0');
+function fmtT(ts){const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())}
+function fmtD(ts){const d=new Date(ts);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()}
+function fmtDT(ts){return fmtD(ts)+' '+fmtT(ts)}
+function today0(){const d=new Date();d.setHours(0,0,0,0);return d.getTime()}
+function since(ts){return ts<today0()?fmtD(ts).slice(0,5)+' '+fmtT(ts):fmtT(ts)}
+const initials=f=>String(f||'?').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+const qty=n=>(Math.round(n*1000)/1000).toLocaleString(LANG==='ar'?'en-US':'ru-RU');
+
+/* ---------- модель: состояние = прогон журнала операций ---------- */
+function replay(ops,fresh){
+  const st={nom:new Map(),wrk:new Map(),tools:new Map(),mat:new Map(),log:[],bad:[],strict:false};
+  // база — актуальный список людей из табеля tabel-uor2
+  if(!db.demo)for(const r of (db.roster.list||[]))if(!st.wrk.has(r.tab))st.wrk.set(r.tab,{tab:r.tab,fio:r.fio,prof:r.prof||'',book:r.book||'',src:'tabel'});
+  for(const o of ops){st.strict=!!(fresh&&fresh.includes(o));const e=apply(st,o);if(e)st.bad.push({o,err:e});else st.log.push(o)}
+  st.strict=false;return st;
+}
+// работник из старых записей, которого уже нет в табеле (например, уволен с инструментом на руках)
+function ghost(st,tab){let w=st.wrk.get(tab);if(!w||w.del){w={tab,fio:T('таб. {0}',tab),prof:'',src:'gone'};st.wrk.set(tab,w)}return w}
+function apply(st,o){
+  let n,w,t,b;
+  switch(o.t){
+    case 'nom_add':
+      for(const x of st.nom.values())if(!x.del&&x.name.toLowerCase()===String(o.name).toLowerCase()&&x.kind===o.kind)return T('Такая номенклатура уже есть');
+      st.nom.set(o.nid,{id:o.nid,name:o.name,unit:o.unit,kind:o.kind});return;
+    case 'nom_del': n=st.nom.get(o.nid);if(!n||n.del)return T('Номенклатура не найдена');n.del=true;return;
+    case 'wrk_add': w=st.wrk.get(o.tab);if(w&&!w.del)return T('Табельный номер {0} уже занят',o.tab);
+      st.wrk.set(o.tab,{tab:o.tab,fio:o.fio,prof:o.prof||''});return;
+    case 'wrk_del': w=st.wrk.get(o.tab);if(!w||w.del)return T('Работник не найден');
+      for(const x of st.tools.values())if(x.status==='hand'&&x.holder===o.tab)return T('У работника на руках инструмент — сначала примите его');
+      w.del=true;return;
+    case 'tool_in': if(!/^\d{4}$/.test(o.inv))return T('Инвентарный номер — от 0001 до 9999');t=st.tools.get(o.inv);if(t&&t.status!=='off')return T('Инвентарный № {0} уже числится на складе',o.inv);
+      n=st.nom.get(o.nid);if(!n||n.del)return T('Не выбрана номенклатура');
+      st.tools.set(o.inv,{inv:o.inv,nid:o.nid,status:'store',holder:null,since:o.ts,doc:o.doc||''});return;
+    case 'tool_out': t=st.tools.get(o.inv);if(!t||t.status==='off')return T('Инструмент {0} не найден',o.inv);
+      if(t.status==='hand')return T('Инструмент {0} уже выдан: {1}',o.inv,wName(st,t.holder));
+      w=st.wrk.get(o.tab);if(!w||w.del){if(st.strict)return T('Табельный № {0} не найден',o.tab);ghost(st,o.tab)}
+      t.status='hand';t.holder=o.tab;t.since=o.ts;return;
+    case 'tool_back': t=st.tools.get(o.inv);if(!t||t.status!=='hand')return T('Инструмент {0} не числится на руках',o.inv);
+      t.status='store';t.holder=null;t.since=o.ts;return;
+    case 'tool_off': t=st.tools.get(o.inv);if(!t||t.status!=='store')return T('Списать можно только инструмент, который на складе');
+      t.status='off';t.since=o.ts;return;
+    case 'mat_in': n=st.nom.get(o.nid);if(!n)return T('Не выбрана номенклатура');if(!(o.qty>0))return T('Укажите количество');
+      st.mat.set(o.nid,(st.mat.get(o.nid)||0)+o.qty);return;
+    case 'mat_out': n=st.nom.get(o.nid);if(!n)return T('Не выбрана номенклатура');if(!(o.qty>0))return T('Укажите количество');
+      b=st.mat.get(o.nid)||0;if(b+1e-9<o.qty)return T('Недостаточно на складе: остаток {0} {1}',qty(b),U(n.unit));
+      w=st.wrk.get(o.tab);if(!w||w.del){if(st.strict)return T('Табельный № {0} не найден',o.tab);ghost(st,o.tab)}
+      st.mat.set(o.nid,b-o.qty);return;
+  }
+  return T('Неизвестная операция');
+}
+function wName(st,tab){const w=st.wrk.get(tab);return w?T('{0} (таб. {1})',w.fio,tab):T('таб. {0}',tab)}
+const allOps=()=>db.confirmed.concat(db.pending);
+const mk=(t,d)=>Object.assign({uid:uid(),ts:Date.now(),by:(AUTH&&AUTH.fio)||'',t},d);
+function commit(ops){
+  if(!canEdit){toast(T('Только просмотр: изменять склад могут начальник участка, прораб и кладовщик'),'err');return false}
+  const test=replay(allOps().concat(ops),ops);
+  const bad=test.bad.find(b=>ops.includes(b.o));
+  if(bad){toast(bad.err,'err');return false}
+  db.pending.push(...ops);save();refresh();sync();return true;
+}
+const noms=k=>[...S.nom.values()].filter(n=>!n.del&&(!k||n.kind===k)).sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+const workers=()=>[...S.wrk.values()].filter(w=>!w.del&&(w.src!=='gone'||held(w.tab).length)).sort((a,b)=>Number(a.tab)-Number(b.tab)||a.tab.localeCompare(b.tab));
+const held=tab=>[...S.tools.values()].filter(t=>t.status==='hand'&&t.holder===tab).sort((a,b)=>a.since-b.since);
+const nomName=id=>{const n=S.nom.get(id);return n?n.name:'—'};
+const nomUnit=id=>{const n=S.nom.get(id);return n?U(n.unit):''};
+
+/* ---------- синхронизация с сервером (Cloudflare Worker + D1) ---------- */
+let syncing=false,syncForce=false,lastSync=0;
+const needKey=()=>false;
+function SyncErr(key,arg){const e=new Error(key);e.key=key;e.arg=arg;return e}
+async function api(body){
+  let r;
+  try{r=await fetch(AUTH.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({code:AUTH.token,app:APP},body)),cache:'no-store'})}
+  catch(e){throw SyncErr('Нет связи')}
+  let j=null;try{j=await r.json()}catch(e){}
+  if(!j||j.ok!==true){const m=j&&j.error;
+    if(m==='bad_code'){const e=SyncErr('Вход устарел — войдите заново');e.relogin=true;throw e}
+    if(m==='forbidden')throw SyncErr('Нет доступа к складу');
+    throw SyncErr('Сервер ответил {0}',m||r.status)}
+  return j;
+}
+async function sync(){
+  if(!allowed){setSync('err','Вход не выполнен');return}
+  if(syncing)return;syncing=true;lastSync=Date.now();setSync('busy','Синхронизация…');
+  try{
+    if(db.pending.length){
+      if(canEdit)await api({action:'skput',ops:db.pending});
+      else db.pending=[];
+    }
+    let more=true;
+    while(more){
+      const j=await api({action:'skget',since:db.lastSeq});
+      canEdit=!!j.edit;
+      const have=new Set(db.confirmed.map(o=>o.uid));const rows=j.ops||[];
+      for(const row of rows){if(row.op&&row.op.uid&&!have.has(row.op.uid)){db.confirmed.push(row.op);have.add(row.op.uid)}db.lastSeq=Math.max(db.lastSeq,row.seq)}
+      more=!!j.more&&rows.length>0;
+    }
+    const have=new Set(db.confirmed.map(o=>o.uid));
+    db.pending=db.pending.filter(o=>!have.has(o.uid));
+    const now=Date.now();
+    if(syncForce||now-(db.roster.at||0)>5*60e3){
+      try{const pj=await api({action:'skpeople'});db.roster={list:Array.isArray(pj.people)?pj.people:[],at:now,linked:!!pj.linked};
+        if(syncForce&&pj.linked)setTimeout(()=>toast(T('Список из табеля обновлён: {0} чел.',db.roster.list.length),'ok'),0)}catch(e){if(e.relogin)throw e}
+    }
+    syncForce=false;
+    save();refresh();setSync('ok','Синхронизировано {0}',fmtT(Date.now()));
+  }catch(e){
+    if(e.relogin&&!EMB){signOut();return}
+    setSync('err',e.key||'Нет связи',e.arg)}
+  finally{syncing=false}
+}
+function syncText(){return T(syncState.key,...syncState.args)+(syncState.k==='err'&&db.pending.length?T(' · в очереди {0}',db.pending.length):'')}
+function setSync(k,key,...args){syncState={k,key,args};paintSync()}
+function paintSync(){const el=document.getElementById('sync');el.className='pill '+(syncState.k==='local'?'':syncState.k);el.textContent=syncText()}
+/* обновление: раз в 30 секунд, пока раздел на экране, и сразу — когда к нему вернулись */
+const shown=()=>{if(document.visibilityState!=='visible')return false;if(!EMB)return true;try{const f=window.frameElement;return !f||f.getClientRects().length>0}catch(e){return true}};
+let wasShown=true;
+setInterval(()=>{const s=shown();if(s&&(!wasShown||Date.now()-lastSync>30000))sync();wasShown=s},3000);
+window.__skladWake=()=>{if(Date.now()-lastSync>5000)sync()};
+
+/* ---------- отрисовка ---------- */
+function refresh(){S=replay(allOps());render()}
+function render(){
+  // сохраняем ввод и фокус, чтобы фоновая синхронизация ничего не сбивала
+  const keep={};document.querySelectorAll('#view [id]').forEach(el=>{if('value' in el&&el.tagName!=='BUTTON')keep[el.id]=el.value});
+  const fid=document.activeElement&&document.activeElement.id;
+  if(!tabsNow().some(t=>t[0]===ui.tab))ui.tab=tabsNow()[0][0];
+  const onHands=[...S.tools.values()].filter(t=>t.status==='hand').length;
+  document.getElementById('ttl').textContent=T('Склад УОР №2');
+  document.getElementById('nav').setAttribute('aria-label',T('Разделы'));
+  document.getElementById('tabs').innerHTML=tabsNow().map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${ui.tab===k}">${T(l)}${k==='hands'&&onHands?` <span class="count">${onHands}</span>`:''}</button>`).join('');
+  document.getElementById('sub').textContent=T('Учёт инструмента и материалов')+(AUTH&&AUTH.fio?' · '+AUTH.fio:'')+(allowed&&!canEdit?T(' · только просмотр'):'');
+  {const ob=document.getElementById('outBtn');if(ob){ob.hidden=EMB;if(!EMB){const k=AUTH&&AUTH.role==='sklad';ob.dataset.act=k?'logout':'home';ob.textContent=k?(ui.confirm==='logout'?T('Точно выйти?'):T('Выйти')):T('К приложению');ob.classList.toggle('confirm',ui.confirm==='logout')}}}
+  paintSync();
+  let html='';
+  if(!allowed){document.getElementById('tabs').innerHTML='';document.getElementById('view').innerHTML=`<div class="empty">${T('Раздел «Склад» доступен начальнику участка, прорабу, технику, технику участка и кладовщику. Войдите в приложение под своей учётной записью.')}</div>`;return}
+  if(!canEdit)html+=`<div class="notice ro"><span>${T('Только просмотр. Выдачу, приём и приход оформляют кладовщик, прораб и начальник участка.')}</span></div>`;
+  if(db.demo)html+=`<div class="demo"><span><b>${T('Сейчас открыты примеры')}</b>${T(' — работники, номенклатура и выдачи вымышленные. Посмотрите, как всё устроено, затем удалите их и заведите свои данные.')}</span><button class="btn sm" data-act="clearDemo">${ui.confirm==='clearDemo'?T('Точно удалить примеры?'):T('Удалить примеры и начать работу')}</button></div>`;
+  if(needKey()){
+    html+=`<section class="panel" style="max-width:520px;margin:24px auto"><h2>${T('Вход в склад')}</h2><p class="hint">${srvConfigured===false?T('Первый вход: придумайте ключ доступа (не короче 8 символов). Его же потом вводят на других телефонах.'):T('Введите ключ доступа, который задал начальник участка.')}</p><label class="f">${T('Ключ доступа к складу')}<input id="setKey" dir="ltr" type="password" autocomplete="current-password"></label><label class="f">${T('Кладовщик (подпись в журнале)')}<input id="setBy" autocomplete="name" value="${h(db.settings.by)}"></label><button class="btn pri xl" data-act="setupGo">${T('Войти')}</button></section>`;
+    document.getElementById('view').innerHTML=html;return;
+  }
+  html+=({issue:vIssue,hands:vHands,stock:vStock,income:vIncome,refs:vRefs,log:vLog}[ui.tab])();
+  const v=document.getElementById('view');v.innerHTML=html;
+  for(const id in keep){const el=document.getElementById(id);if(!el)continue;
+    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===keep[id]))continue;
+    try{el.value=keep[id]}catch(e){}}
+  if(fid){const el=document.getElementById(fid);if(el)el.focus()}
+  updInv();
+}
+
+function invTag(i){return `<span class="inv">${h(i)}</span>`}
+function tabTxt(tab){return `<span class="tabno">${h(T('таб. {0}',tab))}</span>`}
+function statusChip(t){
+  if(t.status==='store')return `<span class="chip store">${T('на складе')}</span>`;
+  if(t.status==='off')return `<span class="chip off">${T('списан')}</span>`;
+  return t.since<today0()?`<span class="chip late">${T('не сдан вчера')}</span>`:`<span class="chip hand">${T('на руках')}</span>`;
+}
+function toolLine(t,withBtn){
+  return `<li>${invTag(t.inv)}<span class="nm">${h(nomName(t.nid))}</span><span class="tm">${T('с {0}',`<span class="ltr">${since(t.since)}</span>`)}</span>${t.since<today0()?`<span class="chip late">${T('не сдан')}</span>`:''}${withBtn&&canEdit?`<button class="btn sm" data-act="back" data-inv="${h(t.inv)}">${T('Принять')}</button>`:''}</li>`;
+}
+
+function vIssue(){
+  const w=ui.worker&&S.wrk.get(ui.worker);const valid=w&&!w.del;
+  const list=workers().map(x=>`<option value="${h(x.tab)}">${h(x.fio)}</option>`).join('');
+  const matOpts=noms('mat').map(n=>`<option value="${n.id}">${h(n.name)} — ${qty(S.mat.get(n.id)||0)} ${h(U(n.unit))}</option>`).join('');
+  let card;
+  if(valid){
+    const hs=held(w.tab);
+    const mats=S.log.filter(o=>o.t==='mat_out'&&o.tab===w.tab&&o.ts>=today0());
+    card=`<div class="card sel"><div class="who"><div class="ava">${h(initials(w.fio))}</div><div><div class="n">${h(w.fio)}</div><div class="p">${tabTxt(w.tab)}${w.prof?' · '+h(w.prof):''}</div></div></div>
+      <h3>${T('На руках · {0}',hs.length)}</h3>
+      ${hs.length?`<ul class="items">${hs.map(t=>toolLine(t,true)).join('')}</ul><div class="row"><button class="btn" data-act="backAll">${T('Принять всё у работника')}</button></div>`:`<p class="hint">${T('Инструмента на руках нет.')}</p>`}
+      ${matOpts?`<details><summary>${T('Выдать материал работнику')}</summary><div class="row" style="margin-top:10px"><label class="f" style="flex:3;min-width:180px">${T('Номенклатура')}<select id="moNom">${matOpts}</select></label><label class="f" style="max-width:110px">${T('Кол-во')}<input id="moQty" type="number" min="0" step="any" inputmode="decimal"></label><button class="btn pri" data-act="matOut">${T('Выдать')}</button></div><p class="hint">${T('Материал списывается со склада на работника и обратно не возвращается.')}</p></details>`:''}
+      ${mats.length?`<h3>${T('Материал выдан сегодня')}</h3><ul class="items">${mats.map(o=>`<li><span class="nm">${h(nomName(o.nid))}</span><span class="tm">${qty(o.qty)} ${h(nomUnit(o.nid))} · <span class="ltr">${fmtT(o.ts)}</span></span></li>`).join('')}</ul>`:''}
+    </div>`;
+  }else{
+    card=`<div class="empty">${ui.worker?T('Табельный № {0} не найден в списке работников.','<b>'+h(ui.worker)+'</b>'):T('Введите табельный номер с карточки работника — здесь появится его карточка и инструмент на руках.')}</div>`;
+  }
+  return `<div class="grid2">
+   <section class="panel">
+     <h2>${T('1. Карточка работника')}</h2>
+     <label class="f">${T('Табельный номер')}<input id="tabIn" class="big" dir="ltr" inputmode="numeric" autocomplete="off" list="wlist" placeholder="${h(T('например 10234'))}" value="${h(ui.worker)}"></label>
+     <datalist id="wlist">${list}</datalist>
+     <h2>${T('2. Инвентарный номер')}</h2>
+     <label class="f">${T('Четыре цифры с бирки инструмента')}<input id="invIn" class="big" dir="ltr" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0001"></label>
+     <div id="invPrev" class="prev"><span class="hint">${T('Начните вводить номер — здесь появится, какой это инструмент.')}</span></div>
+     ${ui.notice?`<div class="notice"><span>${ui.notice.text()}</span><button class="btn sm" data-act="${ui.notice.act}" data-inv="${h(ui.notice.inv)}">${T(ui.notice.btn)}</button><button class="btn sm" data-act="noticeX">${T('Отмена')}</button></div>`:''}
+     <button id="goBtn" class="btn pri xl" data-act="issueGo" disabled>${T('Выдать инструмент')}</button>
+   </section>
+   <section class="panel"><h2>${T('Работник')}</h2>${card}</section>
+  </div>`;
+}
+
+function vHands(){
+  const tools=[...S.tools.values()];
+  const hand=tools.filter(t=>t.status==='hand');
+  const late=hand.filter(t=>t.since<today0());
+  const by=new Map();for(const t of hand){if(!by.has(t.holder))by.set(t.holder,[]);by.get(t.holder).push(t)}
+  const q=(document.getElementById('handQ')||{}).value||'';
+  const ql=q.trim().toLowerCase();
+  let groups=[...by.entries()].map(([tab,ts])=>({w:S.wrk.get(tab)||{tab,fio:T('таб. {0}',tab),prof:''},ts:ts.sort((a,b)=>a.since-b.since)}));
+  if(ql)groups=groups.filter(g=>(g.w.fio+' '+g.w.tab+' '+g.ts.map(t=>t.inv+' '+nomName(t.nid)).join(' ')).toLowerCase().includes(ql));
+  groups.sort((a,b)=>a.w.fio.localeCompare(b.w.fio,'ru'));
+  return `<div class="stats">
+    <div class="stat"><b>${tools.filter(t=>t.status!=='off').length}</b><span>${T('единиц инструмента')}</span></div>
+    <div class="stat"><b>${tools.filter(t=>t.status==='store').length}</b><span>${T('на складе')}</span></div>
+    <div class="stat"><b>${hand.length}</b><span>${T('на руках у {0} чел.',by.size)}</span></div>
+    <div class="stat late"><b>${late.length}</b><span>${T('не сдано с прошлых дней')}</span></div>
+  </div>
+  <div class="row"><label class="f">${T('Поиск по ФИО, табельному, инвентарному номеру или названию')}<input id="handQ" data-live="hands" autocomplete="off" placeholder="${h(T('Поиск'))}"></label></div>
+  ${groups.length?`<div class="hands">${groups.map(g=>`<div class="card"><div class="who"><div class="ava">${h(initials(g.w.fio))}</div><div><div class="n">${h(g.w.fio)}</div><div class="p">${tabTxt(g.w.tab)}${g.w.prof?' · '+h(g.w.prof):''}</div></div></div><ul class="items">${g.ts.map(t=>toolLine(t,true)).join('')}</ul></div>`).join('')}</div>`
+   :`<div class="empty">${ql?T('Ничего не найдено.'):T('Весь инструмент на складе. Выдачи появятся здесь сразу после отметки во вкладке «Выдача / возврат».')}</div>`}`;
+}
+
+function vStock(){
+  const seg=`<div class="seg"><button data-act="stockMode" data-v="tool" aria-pressed="${ui.stockMode==='tool'}">${T('Инструмент')}</button><button data-act="stockMode" data-v="mat" aria-pressed="${ui.stockMode==='mat'}">${T('Материалы')}</button></div>`;
+  if(ui.stockMode==='mat'){
+    const rows=noms('mat');
+    return seg+(rows.length?`<div class="tbl"><table><thead><tr><th>${T('Материал')}</th><th>${T('Ед.')}</th><th class="r">${T('Остаток')}</th><th class="r">${T('Пришло')}</th><th class="r">${T('Выдано')}</th></tr></thead><tbody>${rows.map(n=>{
+      const inn=S.log.filter(o=>o.t==='mat_in'&&o.nid===n.id).reduce((s,o)=>s+o.qty,0);
+      const out=S.log.filter(o=>o.t==='mat_out'&&o.nid===n.id).reduce((s,o)=>s+o.qty,0);
+      return `<tr><td>${h(n.name)}</td><td>${h(U(n.unit))}</td><td class="num">${qty(S.mat.get(n.id)||0)}</td><td class="num">${qty(inn)}</td><td class="num">${qty(out)}</td></tr>`}).join('')}</tbody></table></div>`:`<div class="empty">${T('Материалов в номенклатуре пока нет. Добавьте их в «Справочниках».')}</div>`);
+  }
+  const f=ui.toolFilter;
+  let tools=[...S.tools.values()].filter(t=>f==='all'?t.status!=='off':t.status===f).sort((a,b)=>a.inv.localeCompare(b.inv,'ru',{numeric:true}));
+  const fl=[['all','Все'],['store','На складе'],['hand','На руках'],['off','Списанные']];
+  return seg+`<div class="seg">${fl.map(([k,l])=>`<button data-act="toolFilter" data-v="${k}" aria-pressed="${f===k}">${T(l)}</button>`).join('')}</div>`+
+   (tools.length?`<div class="tbl"><table><thead><tr><th>${T('Инв. №')}</th><th>${T('Наименование')}</th><th>${T('Состояние')}</th><th>${T('У кого')}</th><th>${T('С')}</th><th></th></tr></thead><tbody>${tools.map(t=>`<tr><td>${invTag(t.inv)}</td><td>${h(nomName(t.nid))}</td><td>${statusChip(t)}</td><td>${t.status==='hand'?h(wName(S,t.holder)):'—'}</td><td class="tm"><span class="ltr">${fmtDT(t.since)}</span></td><td>${!canEdit?'':t.status==='store'?`<button class="btn sm ${ui.confirm==='off:'+t.inv?'confirm':'danger'}" data-act="toolOff" data-inv="${h(t.inv)}">${ui.confirm==='off:'+t.inv?T('Подтвердить списание'):T('Списать')}</button>`:t.status==='hand'?`<button class="btn sm" data-act="back" data-inv="${h(t.inv)}">${T('Принять')}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${T('Нет инструмента в этом списке.')}</div>`);
+}
+
+function nextFree(){let m=0;for(const k of S.tools.keys())if(/^\d{4}$/.test(k))m=Math.max(m,+k);return String(m+1).padStart(4,'0')}
+function nextInv(s){const m=String(s).match(/^(.*?)(\d+)(\D*)$/);if(!m)return s?s+'-1':'';const n=String(Number(m[2])+1).padStart(m[2].length,'0');return m[1]+n+m[3]}
+function vIncome(){
+  const seg=`<div class="seg"><button data-act="incMode" data-v="tool" aria-pressed="${ui.incMode==='tool'}">${T('Инструмент')}</button><button data-act="incMode" data-v="mat" aria-pressed="${ui.incMode==='mat'}">${T('Материал')}</button></div>`;
+  const recent=S.log.filter(o=>o.t==='tool_in'||o.t==='mat_in').slice(-12).reverse();
+  let form;
+  if(ui.incMode==='tool'){
+    const opts=noms('tool').map(n=>`<option value="${n.id}">${h(n.name)}</option>`).join('');
+    const sug=nextFree();
+    form=opts?`<div class="row"><label class="f" style="flex:3;min-width:220px">${T('Номенклатура (инструмент)')}<select id="tiNom">${opts}</select></label><label class="f" style="max-width:110px">${T('Кол-во, шт')}<input id="tiQty" type="number" min="1" step="1" value="1"></label></div>
+      <div class="row"><label class="f">${T('Первый инвентарный №')}<input id="tiInv" dir="ltr" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="${h(sug)}"></label><label class="f">${T('Накладная / требование №')}<input id="tiDoc" autocomplete="off"></label></div>
+      <p class="hint">${T('Номер — четыре цифры, от 0001. Если поле пустое, берётся следующий свободный: {0}. При количестве больше 1 номера идут подряд.','<b class="ltr">'+h(sug)+'</b>')}</p>
+      <div class="row"><button class="btn pri" data-act="toolIn">${T('Оприходовать инструмент')}</button></div>`:`<div class="empty">${T('Сначала добавьте инструмент в номенклатуру во вкладке «Справочники».')}</div>`;
+  }else{
+    const opts=noms('mat').map(n=>`<option value="${n.id}">${h(n.name)}, ${h(U(n.unit))}</option>`).join('');
+    form=opts?`<div class="row"><label class="f" style="flex:3;min-width:220px">${T('Номенклатура (материал)')}<select id="miNom">${opts}</select></label><label class="f" style="max-width:140px">${T('Количество')}<input id="miQty" type="number" min="0" step="any" inputmode="decimal"></label></div>
+      <div class="row"><label class="f">${T('Накладная / требование №')}<input id="miDoc" autocomplete="off"></label><button class="btn pri" data-act="matIn">${T('Оприходовать материал')}</button></div>`:`<div class="empty">${T('Сначала добавьте материал в номенклатуру во вкладке «Справочники».')}</div>`;
+  }
+  const doc=o=>o.doc?T(' · накл. {0}',h(o.doc)):'';
+  return `<div class="grid2"><section class="panel"><h2>${T('Приход с центрального склада')}</h2>${seg}${form}</section>
+   <section class="panel"><h2>${T('Последние поступления')}</h2>${recent.length?`<ul class="items">${recent.map(o=>o.t==='tool_in'?`<li>${invTag(o.inv)}<span class="nm">${h(nomName(o.nid))}${doc(o)}</span><span class="tm ltr">${fmtDT(o.ts)}</span></li>`:`<li><span class="nm">${h(nomName(o.nid))} — <b>${qty(o.qty)} ${h(nomUnit(o.nid))}</b>${doc(o)}</span><span class="tm ltr">${fmtDT(o.ts)}</span></li>`).join('')}</ul>`:`<div class="empty">${T('Поступлений пока не было.')}</div>`}</section></div>`;
+}
+
+function vRefs(){
+  const ns=noms();const ws=workers();
+  const s=db.settings;
+  return `<div class="grid2">
+  <section class="panel"><h2>${T('Номенклатура')}</h2>
+    <div class="row"><label class="f" style="flex:3;min-width:200px">${T('Наименование')}<input id="nName" autocomplete="off" placeholder="${h(T('Перфоратор Bosch GBH 2-28'))}"></label>
+    <label class="f" style="max-width:110px">${T('Ед.')}<select id="nUnit">${UNITS.map(u=>`<option value="${u}">${h(U(u))}</option>`).join('')}</select></label>
+    <label class="f" style="max-width:160px">${T('Вид')}<select id="nKind"><option value="tool">${T('Инструмент')}</option><option value="mat">${T('Материал')}</option></select></label>
+    <button class="btn pri" data-act="nomAdd">${T('Добавить')}</button></div>
+    ${ns.length?`<div class="tbl"><table><thead><tr><th>${T('Наименование')}</th><th>${T('Ед.')}</th><th>${T('Вид')}</th><th></th></tr></thead><tbody>${ns.map(n=>`<tr><td>${h(n.name)}</td><td>${h(U(n.unit))}</td><td>${n.kind==='tool'?T('Инструмент'):T('Материал')}</td><td><button class="btn sm ${ui.confirm==='nd:'+n.id?'confirm':'danger'}" data-act="nomDel" data-id="${n.id}">${ui.confirm==='nd:'+n.id?T('Подтвердить'):T('Убрать')}</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${T('Номенклатура пуста.')}</div>`}
+  </section>
+  <section class="panel"><h2>${T('Работники')}</h2>
+    <p class="hint">${db.roster.at?T('Список работников подтягивается из табеля участка: {0} чел., обновлено {1}.',db.roster.list.length,'<span class="ltr">'+fmtDT(db.roster.at)+'</span>'):T('Список работников подтянется из табеля участка при первой синхронизации.')}</p>
+    <div class="row"><button class="btn" data-act="rosterNow">${T('Обновить из табеля')}</button></div>
+    <details><summary>${T('Добавить вручную (кого нет в табеле)')}</summary><div class="row" style="margin-top:10px"><label class="f" style="max-width:130px">${T('Табельный №')}<input id="wTab" dir="ltr" inputmode="numeric" autocomplete="off"></label><label class="f" style="flex:2;min-width:180px">${T('ФИО')}<input id="wFio" autocomplete="off"></label><label class="f">${T('Профессия')}<input id="wProf" autocomplete="off"></label><button class="btn pri" data-act="wrkAdd">${T('Добавить')}</button></div></details>
+    <details><summary>${T('Загрузить список из Excel')}</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:10px"><p class="hint">${T('Скопируйте из табеля три столбца — табельный №, ФИО, профессия — и вставьте сюда. Подходят разделители Tab, «;» или «,». Уже существующие номера пропускаются.')}</p><textarea id="wBulk" placeholder="10234	Иванов Иван Иванович	Монтажник"></textarea><div class="row"><button class="btn" data-act="wrkBulk">${T('Загрузить список')}</button></div></div></details>
+    ${ws.length?`<div class="tbl"><table><thead><tr><th>${T('Таб. №')}</th><th>${T('ФИО')}</th><th>${T('Профессия')}</th><th class="r">${T('На руках')}</th><th>${T('Источник')}</th></tr></thead><tbody>${ws.map(w=>`<tr><td class="tabno">${h(w.tab)}</td><td>${h(w.fio)}</td><td>${h(w.prof)}</td><td class="num">${held(w.tab).length||''}</td><td>${w.src==='tabel'?`<span class="chip store">${T('из табеля')}${w.book?' · '+h(w.book):''}</span>`:w.src==='gone'?`<span class="chip late">${T('нет в табеле')}</span>`:`<button class="btn sm ${ui.confirm==='wd:'+w.tab?'confirm':'danger'}" data-act="wrkDel" data-tab="${h(w.tab)}">${ui.confirm==='wd:'+w.tab?T('Подтвердить'):T('Удалить')}</button>`}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${T('Работников пока нет.')}</div>`}
+  </section></div>
+  <section class="panel"><h2>${T('Общая база')}</h2>
+    <p class="hint">${T('Данные склада хранятся на сервере приложения участка и одинаковы на всех телефонах. Подпись в журнале ставится по учётной записи.')}</p>
+    <div class="row"><button class="btn" data-act="syncNow">${T('Синхронизировать сейчас')}</button><span class="hint">${h(T('{0} · в очереди: {1}',syncText(),db.pending.length))}</span></div>
+    <div class="row"><button class="btn sm ${ui.confirm==='wipe'?'confirm':'danger'}" data-act="wipe">${ui.confirm==='wipe'?T('Подтвердить: загрузить заново'):T('Загрузить данные с сервера заново')}</button></div>
+  </section>`;
+}
+
+function opText(o){
+  const u=nomUnit(o.nid);const doc=o.doc?T(' · накл. {0}',h(o.doc)):'';
+  const tn=()=>h(nomName((S.tools.get(o.inv)||{}).nid));
+  switch(o.t){
+    case 'tool_in':return invTag(o.inv)+' '+h(nomName(o.nid))+doc;
+    case 'tool_out':return invTag(o.inv)+' '+tn()+' '+T('→')+' '+h(wName(S,o.tab));
+    case 'tool_back':return invTag(o.inv)+' '+tn()+' '+T('←')+' '+h(wName(S,o.tab));
+    case 'tool_off':return invTag(o.inv)+' '+tn();
+    case 'mat_in':return h(nomName(o.nid))+' — '+qty(o.qty)+' '+h(u)+doc;
+    case 'mat_out':return h(nomName(o.nid))+' — '+qty(o.qty)+' '+h(u)+' '+T('→')+' '+h(wName(S,o.tab));
+    case 'nom_add':return h(o.name)+' ('+h(U(o.unit))+')';
+    case 'nom_del':return h(nomName(o.nid));
+    case 'wrk_add':return h(o.fio)+' · '+h(T('таб. {0}',o.tab));
+    case 'wrk_del':return h(wName(S,o.tab));
+  }return '';
+}
+function logRows(){
+  const d=(document.getElementById('lgDate')||{}).value||'';
+  const ty=(document.getElementById('lgType')||{}).value||'move';
+  const q=((document.getElementById('lgQ')||{}).value||'').trim().toLowerCase();
+  let r=S.log.slice().reverse();
+  if(ty==='move')r=r.filter(o=>/^(tool_|mat_)/.test(o.t));else if(ty!=='all')r=r.filter(o=>o.t===ty);
+  if(d){const a=new Date(d+'T00:00').getTime();r=r.filter(o=>o.ts>=a&&o.ts<a+864e5)}
+  if(q)r=r.filter(o=>(opText(o).replace(/<[^>]+>/g,'')+' '+(o.by||'')).toLowerCase().includes(q));
+  return r;
+}
+function vLog(){
+  const r=logRows();
+  const types=[['move','Все движения'],['all','Все записи'],['tool_out','Выдача инструмента'],['tool_back','Возврат инструмента'],['tool_in','Приход инструмента'],['mat_in','Приход материала'],['mat_out','Выдача материала'],['tool_off','Списание']];
+  return `<div class="row"><label class="f" style="max-width:170px">${T('Дата')}<input id="lgDate" type="date" data-live="log"></label><label class="f" style="max-width:220px">${T('Операция')}<select id="lgType" data-live="log">${types.map(([k,l])=>`<option value="${k}">${T(l)}</option>`).join('')}</select></label><label class="f">${T('Поиск')}<input id="lgQ" data-live="log" autocomplete="off" placeholder="${h(T('ФИО, инв. №, материал'))}"></label></div>
+  <div class="row"><button class="btn" data-act="csvCopy">${T('Скопировать для Excel')}</button><button class="btn" data-act="csvSave">${T('Скачать CSV')}</button><span class="hint">${T('{0} записей',r.length)}${S.bad.length?T(' · отклонено при синхронизации: {0}',S.bad.length):''}</span></div>
+  ${r.length?`<div class="tbl"><table><thead><tr><th>${T('Время')}</th><th>${T('Операция')}</th><th>${T('Содержание')}</th><th>${T('Кладовщик')}</th></tr></thead><tbody>${r.slice(0,500).map(o=>`<tr><td class="tm"><span class="ltr">${fmtDT(o.ts)}</span></td><td>${T(OPN[o.t]||o.t)}</td><td>${opText(o)}</td><td>${h(o.by||'')}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">${T('Записей нет.')}</div>`}`;
+}
+function csv(){
+  const rows=[[T('Дата'),T('Время'),T('Операция'),T('Инв. №'),T('Наименование'),T('Кол-во'),T('Ед.'),T('Таб. №'),T('ФИО'),T('Накладная'),T('Кладовщик')]];
+  for(const o of logRows().reverse()){
+    const nid=o.nid||(S.tools.get(o.inv)||{}).nid;const n=S.nom.get(nid)||{};const w=S.wrk.get(o.tab)||{};
+    rows.push([fmtD(o.ts),fmtT(o.ts),T(OPN[o.t]||o.t),o.inv||'',o.name||n.name||'',o.qty!=null?(LANG==='ar'?String(o.qty):String(o.qty).replace('.',',')):(o.inv?'1':''),U(o.unit||n.unit||(o.inv?'шт':'')),o.tab||'',o.fio||w.fio||'',o.doc||'',o.by||'']);
+  }
+  return rows;
+}
+
+/* ---------- действия ---------- */
+function toast(t,k){const el=document.createElement('div');el.className='t '+(k||'info');el.textContent=t;const box=document.getElementById('toast');box.appendChild(el);setTimeout(()=>el.remove(),k==='err'?5000:2600)}
+const val=id=>{const e=document.getElementById(id);return e?e.value:''};
+
+function updInv(){
+  const box=document.getElementById('invPrev'),btn=document.getElementById('goBtn'),inp=document.getElementById('invIn');
+  if(!box||!btn||!inp)return;
+  const raw=inp.value.replace(/\D/g,'');
+  const w=ui.worker&&S.wrk.get(ui.worker);const valid=w&&!w.del;
+  const set=(cls,html,label,on,kind)=>{box.className='prev '+cls;box.innerHTML=html;btn.textContent=label;btn.disabled=!on;btn.classList.toggle('back',kind==='back')};
+  if(!raw){set('',`<span class="hint">${T('Начните вводить номер — здесь появится, какой это инструмент.')}</span>`,valid?T('Выдать инструмент'):T('Сначала введите табельный номер'),false);return}
+  const inv=normInv(raw);const t=S.tools.get(inv);
+  if(!t||t.status==='off'){
+    set('bad',`<div class="nm"><b>${T('№ {0} не найден','<span class="ltr">'+h(inv)+'</span>')}</b><span>${t?T('Инструмент списан'):T('Такого номера нет на складе участка')}</span></div>`,T('Выдать инструмент'),false);return}
+  const name=h(nomName(t.nid));
+  if(t.status==='store'){
+    set('ok',invTag(inv)+`<div class="nm"><b>${name}</b><span>${valid?T('На складе · будет выдан: {0}',h(w.fio)):T('На складе')}</span></div>`,
+      valid?T('Выдать №{0} — {1}',inv,w.fio.split(' ')[0]):T('Введите табельный номер работника'),!!valid);
+  }else{
+    const own=valid&&t.holder===w.tab;
+    set('hand',invTag(inv)+`<div class="nm"><b>${name}</b><span>${T('На руках: {0} · с {1}',h(wName(S,t.holder)),'<span class="ltr">'+since(t.since)+'</span>')}${valid&&!own?'<b>'+T(' · не у этого работника')+'</b>':''}</span></div>`,
+      T('Принять на склад №{0}',inv),true,'back');
+  }
+}
+function handleInv(raw){
+  const inv=normInv(raw);if(!inv)return;
+  const t=S.tools.get(inv);ui.notice=null;
+  if(!t||t.status==='off'){toast(T('Инвентарный № {0} не числится на складе участка',inv),'err');return}
+  const w=ui.worker&&S.wrk.get(ui.worker);const valid=w&&!w.del;
+  if(t.status==='store'){
+    if(!valid){toast(T('Сначала введите табельный номер работника'),'err');return}
+    if(commit([mk('tool_out',{inv,tab:w.tab})]))toast(T('Выдан {0} — {1}',inv,w.fio),'ok');
+  }else if(!valid||t.holder===w.tab){
+    const fio=(S.wrk.get(t.holder)||{}).fio||t.holder;
+    if(commit([mk('tool_back',{inv,tab:t.holder})]))toast(T('Принят на склад {0} от {1}',inv,fio),'ok');
+  }else{
+    const holder=t.holder;
+    ui.notice={text:()=>T('Инструмент {0} числится за {1}.','<b class="ltr">'+h(inv)+'</b>',h(wName(S,holder))),act:'back',btn:'Принять на склад',inv};render();
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  const id=e.target.id;
+    if(id==='tabIn'){e.preventDefault();ui.worker=normTab(e.target.value);ui.notice=null;render();const i=document.getElementById('invIn');if(i)i.focus()}
+  else if(id==='invIn'){e.preventDefault();const v=e.target.value;e.target.value='';handleInv(v);const i=document.getElementById('invIn');if(i){i.value='';i.focus()}}
+  else if(id==='wFio'||id==='wProf'||id==='wTab'){e.preventDefault();act('wrkAdd')}
+  else if(id==='nName'){e.preventDefault();act('nomAdd')}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='tabIn'){const v=normTab(e.target.value);if(v!==ui.worker){ui.worker=v;ui.notice=null;render()}}
+  if(e.target.dataset&&e.target.dataset.live)render();
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='invIn'){const c=e.target.value.replace(/\D/g,'').slice(0,4);if(c!==e.target.value)e.target.value=c;updInv();return}
+  if(e.target.id==='tabIn'){const v=normTab(e.target.value);const w=S.wrk.get(v);if(w&&!w.del&&v!==ui.worker){ui.worker=v;ui.notice=null;render()}return}
+  if(e.target.dataset&&e.target.dataset.live&&e.target.tagName==='INPUT'&&e.target.type!=='date'){clearTimeout(window.__lt);window.__lt=setTimeout(render,200)}
+});
+document.addEventListener('click',e=>{
+  const lb=e.target.closest('[data-lang]');
+  if(lb){LANG=lb.dataset.lang;try{localStorage.setItem(LS_LANG,LANG)}catch(_){}applyLang();refresh();return}
+  const tb=e.target.closest('[data-tab]');
+  if(tb){ui.tab=tb.dataset.tab;ui.confirm=null;ui.notice=null;try{history.replaceState(null,'','#'+ui.tab)}catch(_){}render();return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  act(b.dataset.act,b.dataset);
+});
+
+function confirmStep(key){if(ui.confirm===key){ui.confirm=null;return true}ui.confirm=key;render();return false}
+
+function act(a,d){
+  d=d||{};
+  if(a!=='clearDemo'&&a!=='toolOff'&&a!=='nomDel'&&a!=='wrkDel'&&a!=='wipe'&&a!=='logout')ui.confirm=null;
+  switch(a){
+    case 'back':{const t=S.tools.get(d.inv);if(!t||t.status!=='hand')return;ui.notice=null;if(commit([mk('tool_back',{inv:t.inv,tab:t.holder})]))toast(T('Принят на склад {0}',t.inv),'ok');break}
+    case 'issueGo':{const i=document.getElementById('invIn');const v=i?i.value:'';if(i)i.value='';handleInv(v);const j=document.getElementById('invIn');if(j){j.value='';j.focus()}updInv();break}
+    case 'noticeX':ui.notice=null;render();break;
+    case 'backAll':{const hs=held(ui.worker);if(!hs.length)return;if(commit(hs.map(t=>mk('tool_back',{inv:t.inv,tab:t.holder}))))toast(T('Принято на склад: {0} ед.',hs.length),'ok');break}
+    case 'matOut':{const nid=val('moNom'),q=parseFloat(String(val('moQty')).replace(',','.'));
+      if(commit([mk('mat_out',{nid,qty:q,tab:ui.worker})])){toast(T('Выдано: {0} — {1}',nomName(nid),qty(q)+' '+nomUnit(nid)),'ok');const e=document.getElementById('moQty');if(e)e.value=''}break}
+    case 'stockMode':ui.stockMode=d.v;render();break;
+    case 'toolFilter':ui.toolFilter=d.v;render();break;
+    case 'incMode':ui.incMode=d.v;render();break;
+    case 'toolOff':if(!confirmStep('off:'+d.inv))return;if(commit([mk('tool_off',{inv:d.inv})]))toast(T('Списан {0}',d.inv),'ok');break;
+    case 'toolIn':{
+      const nid=val('tiNom');const n=Math.max(1,Math.min(200,parseInt(val('tiQty'),10)||1));
+      let inv=normInv(val('tiInv'))||nextFree();
+      if(!/^\d{4}$/.test(inv)||inv==='0000'){toast(T('Инвентарный номер — четыре цифры, от 0001 до 9999'),'err');return}
+      if(+inv+n-1>9999){toast(T('Номера выходят за 9999'),'err');return}
+      const ops=[];for(let i=0;i<n;i++){ops.push(mk('tool_in',{inv,nid,doc:val('tiDoc').trim()}));if(i<n-1)inv=nextInv(inv)}
+      if(commit(ops)){ui.lastInv=ops[ops.length-1].inv;const e=document.getElementById('tiInv');if(e)e.value='';toast(T('Оприходовано {0} ед.: {1}',n,ops[0].inv+(n>1?' … '+ui.lastInv:'')),'ok');render()}
+      break}
+    case 'matIn':{const nid=val('miNom'),q=parseFloat(String(val('miQty')).replace(',','.'));
+      if(commit([mk('mat_in',{nid,qty:q,doc:val('miDoc').trim()})])){toast(T('Оприходовано: {0} — {1}',nomName(nid),qty(q)+' '+nomUnit(nid)),'ok');['miQty','miDoc'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''})}break}
+    case 'nomAdd':{const name=val('nName').trim();if(!name){toast(T('Введите наименование'),'err');return}
+      if(commit([mk('nom_add',{nid:uid(),name,unit:val('nUnit'),kind:val('nKind')})])){const e=document.getElementById('nName');if(e){e.value='';e.focus()}toast(T('Добавлено: {0}',name),'ok')}break}
+    case 'nomDel':if(!confirmStep('nd:'+d.id))return;commit([mk('nom_del',{nid:d.id})]);break;
+    case 'wrkAdd':{const tab=normTab(val('wTab')),fio=val('wFio').trim();if(!tab||!fio){toast(T('Нужны табельный номер и ФИО'),'err');return}
+      if(commit([mk('wrk_add',{tab,fio,prof:val('wProf').trim()})])){['wTab','wFio','wProf'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const e=document.getElementById('wTab');if(e)e.focus();toast(T('Добавлен: {0}',fio),'ok')}break}
+    case 'wrkBulk':{
+      const lines=val('wBulk').split(/\r?\n/).map(l=>l.trim()).filter(Boolean);const ops=[];const seen=new Set();let skip=0;
+      for(const l of lines){const p=l.split(/\t|;|,/).map(x=>x.trim());const tab=normTab(p[0]);if(!/\d/.test(tab)||!p[1]){skip++;continue}
+        const ex=S.wrk.get(tab);if((ex&&!ex.del)||seen.has(tab)){skip++;continue}seen.add(tab);ops.push(mk('wrk_add',{tab,fio:p[1],prof:p[2]||''}))}
+      if(!ops.length){toast(T('Новых строк не найдено')+(skip?T(' (пропущено {0})',skip):''),'err');return}
+      if(commit(ops)){const e=document.getElementById('wBulk');if(e)e.value='';toast(T('Загружено работников: {0}',ops.length)+(skip?T(', пропущено: {0}',skip):''),'ok')}break}
+    case 'wrkDel':if(!confirmStep('wd:'+d.tab))return;commit([mk('wrk_del',{tab:d.tab})]);break;
+    case 'syncNow':sync();break;
+    case 'logout':if(!confirmStep('logout'))return;signOut();break;
+    case 'home':location.href='index.html';break;
+    case 'rosterNow':syncForce=true;sync();break;
+    case 'wipe':if(!confirmStep('wipe'))return;db.confirmed=[];db.lastSeq=0;db.demo=false;save();refresh();toast(T('Данные загружаются с сервера заново'),'ok');sync();break;
+    case 'clearDemo':if(!confirmStep('clearDemo'))return;db.confirmed=[];db.pending=[];db.lastSeq=0;db.demo=false;ui.worker='';ui.lastInv='';save();ui.tab='refs';refresh();toast(T('Примеры удалены. Начните с номенклатуры и списка работников.'),'ok');break;
+    case 'csvCopy':{const t=csv().map(r=>r.join('\t')).join('\n');
+      const done=()=>toast(T('Скопировано — вставьте в Excel'),'ok');
+      try{navigator.clipboard.writeText(t).then(done,()=>fallbackCopy(t))}catch(_){fallbackCopy(t)}break}
+    case 'csvSave':{const t='﻿'+csv().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+      const fn=T('журнал_склада')+'_'+fmtD(Date.now())+'.csv';
+      if(window.claude&&window.claude.use){window.claude.use('downloads').then(dl=>{
+        if(!dl){toast(T('Скачивание недоступно здесь — используйте «Скопировать для Excel»'),'err');return}
+        dl.save({filename:fn,data:t}).catch(e=>{if(e&&e.code!=='declined')toast(T('Не удалось скачать файл'),'err')})});break}
+      try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(_){toast(T('Скачивание недоступно здесь — используйте «Скопировать для Excel»'),'err')}break}
+  }
+}
+function fallbackCopy(t){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}ta.remove();toast(ok?T('Скопировано — вставьте в Excel'):T('Не удалось скопировать'),ok?'ok':'err')}
+
+/* ---------- примеры для первого запуска ---------- */
+function seedDemo(){
+  const t0=today0(),H=36e5;let k=0;
+  const op=(t,d,ts)=>Object.assign({uid:'demo'+(k++),ts,by:'Пример',t},d);
+  const N={};const nomList=[['p','Перфоратор Bosch GBH 2-28','шт','tool'],['u','УШМ Makita GA5030, 125 мм','шт','tool'],['s','Шуруповёрт аккумуляторный 18 В','шт','tool'],['l','Нивелир лазерный','шт','tool'],['e','Удлинитель на катушке 50 м','шт','tool'],
+    ['k','Круг отрезной 125×1,2 по металлу','шт','mat'],['a','Анкер-клин 10×100','шт','mat'],['z','Саморез 4,2×32 (уп. 200 шт)','уп','mat'],['f','Пена монтажная 750 мл','бал','mat'],['el','Электроды УОНИ-13/55 Ø3','кг','mat']];
+  const ops=[];const base=t0-3*24*H;
+  for(const [key,name,unit,kind] of nomList){N[key]='dn_'+key;ops.push(op('nom_add',{nid:N[key],name,unit,kind},base))}
+  const W=[['10234','Иванов Пётр Сергеевич','Монтажник'],['10251','Сафонов Алексей Игоревич','Бетонщик'],['10277','Гусейнов Рамиль Азатович','Электросварщик'],['10302','Кравцов Дмитрий Олегович','Плотник'],['10318','Абрамов Николай Ильич','Электромонтажник']];
+  for(const [tab,fio,prof] of W)ops.push(op('wrk_add',{tab,fio,prof},base));
+  const tools=[['0001','p'],['0002','p'],['0003','p'],['0004','u'],['0005','u'],['0006','s'],['0007','s'],['0008','s'],['0009','l'],['0010','e'],['0011','e']];
+  for(const [inv,n] of tools)ops.push(op('tool_in',{inv,nid:N[n],doc:'ТН-418'},base+H));
+  [['k',200,'ТН-418'],['a',300,'ТН-418'],['z',12,'ТН-421'],['f',24,'ТН-421'],['el',40,'ТН-421']].forEach(([n,q,doc])=>ops.push(op('mat_in',{nid:N[n],qty:q,doc},base+H)));
+  const y=t0-24*H;
+  ops.push(op('tool_out',{inv:'0009',tab:'10318'},y+7.2*H));
+  ops.push(op('tool_out',{inv:'0001',tab:'10234'},y+7.1*H),op('tool_back',{inv:'0001',tab:'10234'},y+17.5*H));
+  const now=Date.now();const m=Math.min(now-10*60*1000,t0+7.3*H);
+  ops.push(op('tool_out',{inv:'0001',tab:'10234'},m-12*60e3),op('tool_out',{inv:'0010',tab:'10234'},m-11*60e3));
+  ops.push(op('tool_out',{inv:'0004',tab:'10277'},m-8*60e3),op('mat_out',{nid:N.k,qty:10,tab:'10277'},m-8*60e3),op('mat_out',{nid:N.el,qty:5,tab:'10277'},m-7*60e3));
+  ops.push(op('tool_out',{inv:'0002',tab:'10251'},m-5*60e3),op('tool_out',{inv:'0006',tab:'10302'},m-3*60e3));
+  db.confirmed=ops;db.pending=[];db.lastSeq=0;db.demo=true;
+}
+
+load();
+applyLang();
+db.demo=false;let srvConfigured=null;
+const hs=(location.hash||'').slice(1);if(TABS.some(t=>t[0]===hs))ui.tab=hs;
+refresh();sync();
+})();
+</script>
+
+</body>
+</html>

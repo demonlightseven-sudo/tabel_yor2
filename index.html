@@ -753,6 +753,15 @@ body.vstroy #hnav{display:flex}
 body.vstroy main{max-width:1400px}
 #stroyv iframe{display:block;width:100%;border:0;background:transparent;min-height:60vh;color-scheme:normal}
 #stroyv iframe.ov{position:fixed;left:0;width:100%;z-index:30000}
+/* раздел «Склад»: видят начальник участка, прораб, техник и техник участка */
+#tabbar [data-v=sklad]{display:none}
+body.r-nach #tabbar [data-v=sklad],body.r-tech #tabbar [data-v=sklad],body.r-prorab #tabbar [data-v=sklad],body.r-techu #tabbar [data-v=sklad]{display:block}
+#skladv{display:none}
+body.vsklad #skladv{display:block}
+body.vsklad main>*:not(#skladv),body.vsklad header .row2,body.vsklad header .books,body.vsklad #dateBtn{display:none!important}
+body.vsklad #hnav{display:flex}
+body.vsklad main{max-width:none;padding:0}
+#skladv iframe{display:block;width:100%;border:0;background:transparent;height:70vh;color-scheme:normal}
 
 /* отметка прямо из «Табеля» */
 #mqd{display:none}
@@ -969,6 +978,7 @@ body.kb #tabbar{display:none!important}
   <div id="banner"></div>
   <div id="sitebar"></div>
   <div id="stroyv"></div>
+  <div id="skladv"></div>
   <button id="syncbar" class="syncbar" data-a="syncsheet" hidden></button>
   <div id="msg" class="msg" role="status" aria-live="polite"></div>
   <div id="stats"></div>
@@ -979,7 +989,7 @@ body.kb #tabbar{display:none!important}
   <aside id="nwl" aria-label="Бригады"></aside><div id="wshead"></div><div id="nd"></div>
   <div id="xv"></div>
 </main>
-<nav id="tabbar" aria-label="Разделы"><button data-a="view" data-v="day">Явка</button><button data-a="view" data-v="brig">Бригада</button><button data-a="view" data-v="month">Табель</button><button data-a="view" data-v="teams">Бригады</button><button data-a="view" data-v="docs">Служебные записки</button><button data-a="view" data-v="nar">Наряды</button><button data-a="view" data-v="dtask">Задачи на день</button><button data-a="view" data-v="zv">Строитель&shy;ство</button><button data-a="view" data-v="board">Доска руково&shy;дителя</button><button data-a="view" data-v="stroy">Строительство</button></nav>
+<nav id="tabbar" aria-label="Разделы"><button data-a="view" data-v="day">Явка</button><button data-a="view" data-v="brig">Бригада</button><button data-a="view" data-v="month">Табель</button><button data-a="view" data-v="teams">Бригады</button><button data-a="view" data-v="docs">Служебные записки</button><button data-a="view" data-v="nar">Наряды</button><button data-a="view" data-v="dtask">Задачи на день</button><button data-a="view" data-v="zv">Строитель&shy;ство</button><button data-a="view" data-v="board">Доска руково&shy;дителя</button><button data-a="view" data-v="stroy">Строительство</button><button data-a="view" data-v="sklad">Склад</button></nav>
 <div id="sheetWrap" hidden><div class="backdrop" data-a="close"></div><div id="sheet" role="dialog" aria-modal="true" aria-label="Окно"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
@@ -990,7 +1000,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='313';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='314';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1173,7 +1183,8 @@ var ROLES=[
   {id:'brigu',name:'Бригадир участка',d:'Явка — только просмотр; наряд-задания, наряды-допуски, TBT'},
   {id:'techu',name:'Техник участка',d:'«День» и «Месяц» — только просмотр'},
   {id:'mont',name:'Бригадир',d:''},
-  {id:'perev',name:'Переводчик',d:''}
+  {id:'perev',name:'Переводчик',d:''},
+  {id:'sklad',name:'Кладовщик',d:'Только раздел «Склад»: приход, выдача и возврат инструмента',dept:'store'}
 ];
 var API_DEFAULT='https://tabel-uor2.demonlightseven.workers.dev/';
 var DEPTS=[{id:'ruk',name:'Руководство проекта'},{id:'smr',name:'Строительно-монтажный участок (СМР)'},{id:'pto',name:'Производственно-технический отдел (ПТО)'},{id:'ovk',name:'Отдел входного контроля (ОВК)'},{id:'sdo',name:'Сметно-договорный отдел (СДО)'},{id:'buy',name:'Отдел закупок'},{id:'store',name:'Склад'},{id:'proj',name:'Проектный отдел'}];
@@ -1186,6 +1197,7 @@ function siteById(id){ for(var i=0;i<SITES.length;i++) if(SITES[i].id===id) retu
 function roleById(id){ for(var i=0;i<ROLES.length;i++) if(ROLES[i].id===id) return ROLES[i]; return null; }
 function loadAuth(){ try{ var o=JSON.parse(localStorage.getItem(AUTH_KEY)||'null'); if(o&&roleById(o.role)&&typeof o.token==='string') return o; }catch(e){} return null; }
 var auth=loadAuth();
+if(auth&&auth.role==='sklad'){ try{ location.replace('sklad.html'); }catch(e){} }   /* кладовщик видит только склад */
 var BRG_KEY='tabel-brig-v1', bdCache={}, bdBusy={}, bdDate='', tkDate='';
 var ST_N={work:'пришёл',off:'выходной',ab:'прогул',sick:'больничный',pl:'отпуск',ul:'отпуск без ЗП'};
 var bdPulled={}, brgNdAt=0;
@@ -1222,7 +1234,7 @@ function roleClick(a,el){
 function applyRole(){
   var r=role(), c=document.body.classList;
   if(r){
-    var okv=r==='rukp'?{month:1,board:1,stroy:1}:r==='mont'?{brig:1,month:1,task:1,teams:1}:r==='brigu'?{day:1,month:1,nd:1,teams:1,task:1,dtask:1,zv:1,brig:1}:{day:1,month:1,docs:1,nd:1,teams:r==='nach'?0:1,zv:(r==='nach'||r==='tech'||r==='prorab'||r==='techu')?1:0,task:(r==='prorab'||r==='nach'||r==='tech')?1:0,board:(r==='nach'||r==='tech')?1:0,dtask:(r==='prorab'||r==='tech'||r==='techu'||r==='nach')?1:0};
+    var okv=r==='rukp'?{month:1,board:1,stroy:1}:r==='mont'?{brig:1,month:1,task:1,teams:1}:r==='brigu'?{day:1,month:1,nd:1,teams:1,task:1,dtask:1,zv:1,brig:1}:{day:1,month:1,docs:1,nd:1,teams:r==='nach'?0:1,zv:(r==='nach'||r==='tech'||r==='prorab'||r==='techu')?1:0,sklad:(r==='nach'||r==='tech'||r==='prorab'||r==='techu')?1:0,task:(r==='prorab'||r==='nach'||r==='tech')?1:0,board:(r==='nach'||r==='tech')?1:0,dtask:(r==='prorab'||r==='tech'||r==='techu'||r==='nach')?1:0};
     if(r==='mont'&&isPerev()) okv.dtask=1;
     if(!okv[ui.view]){ ui.view=r==='mont'?'brig':r==='rukp'?'month':'day'; ui.month=ui.date.slice(0,7); }
     if(r==='mont'&&root.cur!=='rf'&&!isPerev()){ root.cur='rf'; }
@@ -1308,6 +1320,7 @@ function lgSubmit(){
         var nm=j.fio?(m?j.fio:j.fio+(j.pos?' '+j.pos:'')):(m?fio:who);
         auth={role:j.role,token:j.token,at:Date.now(),uid:j.uid||'',fio:j.fio||'',rname:j.rname||''}; if(m){ auth.locked=1; auth.fio=j.fio||fio; } saveAuth();
         sync.url=u; sync.code=j.token; if(nm) sync.who=nm; sync.rev={}; syncErr=''; saveSync();
+        if(j.role==='sklad'){ location.replace('sklad.html'); return; }
         $('login').hidden=true; $('login').innerHTML=''; document.body.classList.remove('lg-open');
         clearAutofill(); setTimeout(clearAutofill,500); render(); syncNow(); toast('Вход выполнен: '+(j.rname||roleById(j.role).name)+(nm?' · '+nm:''));
       });
@@ -1918,6 +1931,7 @@ function render(){
   document.body.classList.toggle('vx',isXv());
   document.body.classList.toggle('vboard',ui.view==='board');
   document.body.classList.toggle('vstroy',ui.view==='stroy');
+  document.body.classList.toggle('vsklad',ui.view==='sklad');
   document.body.classList.toggle('vzv',ui.view==='zv');
   renderSiteBar();
   document.body.classList.toggle('vtask',ui.view==='task'||ui.view==='teams');
@@ -1927,7 +1941,7 @@ function render(){
   var mqd=$('mqd'); if(mqd){ var td=today(); mqd.textContent='за '+ui.date.slice(8,10)+'.'+ui.date.slice(5,7)+(ui.date===td?'':' ⚠'); mqd.classList.toggle('past',ui.date!==td); mqd.title='Отметка ставится за '+ui.date.split('-').reverse().join('.')+'. Нажмите, чтобы выбрать другой день'; }
   renderTop(); renderBanner(); renderSyncBar(); slFetch(false);
   var nws=(ui.view==='task'||ui.view==='nd')&&wsOn(); document.body.classList.toggle('nws',nws);
-  if(ui.view==='stroy') stroyShow(); else if(document.body.classList.contains('site-off')){} else if(ui.view==='month') renderMonth(); else if(ui.view==='docs') renderDocs(); else if(ui.view==='nd') renderNd(); else if(isXv()) renderX(); else { renderStats(); renderList(); }
+  if(ui.view==='stroy') stroyShow(); else if(ui.view==='sklad') skladShow(); else if(document.body.classList.contains('site-off')){} else if(ui.view==='month') renderMonth(); else if(ui.view==='docs') renderDocs(); else if(ui.view==='nd') renderNd(); else if(isXv()) renderX(); else { renderStats(); renderList(); }
   document.documentElement.classList.toggle('nwsr',nws);
   if(nws){ wsLeft(); wsHeadRender(); } else { var nwl=$('nwl'); if(nwl) nwl.innerHTML=''; var wh=$('wshead'); if(wh) wh.innerHTML=''; }
 }
@@ -2158,6 +2172,16 @@ function renderSiteBar(){
   el.innerHTML='<div class="sitetabs" role="tablist" aria-label="Участки">'+SITES.map(function(x){ return '<button type="button" data-a="site" data-s="'+x.id+'" aria-pressed="'+(x.id===s.id)+'">'+esc(x.name)+'</button>'; }).join('')+'</div>'+
     (s.live?'':'<div class="siteoff"><b>'+esc(s.name)+'</b>'+(ui.view==='month'?'Табель':'Доска руководителя')+' этого участка появится, когда участок будет подключён к серверу.</div>');
 }
+/* раздел «Склад» (sklad.html): отдельная страница внутри приложения, высота — до нижних вкладок */
+function skladFit(){ var f=$('skladf'); if(!f||ui.view!=='sklad') return; var tb=$('tabbar'), top=f.getBoundingClientRect().top+window.scrollY; f.style.height=Math.max(320,window.innerHeight-top-(tb?tb.offsetHeight:0))+'px'; }
+function skladShow(){
+  var el=$('skladv'); if(!el) return;
+  var f=$('skladf'); if(!f){ el.innerHTML='<iframe id="skladf" title="Склад" src="sklad.html?v='+APP_VER+'"></iframe>'; f=$('skladf'); }
+  var hn=$('hnav'); if(hn) hn.innerHTML='<div class="hsec">Склад</div>';
+  window.scrollTo(0,0); skladFit(); setTimeout(skladFit,60); setTimeout(skladFit,400);
+  try{ if(f.contentWindow&&f.contentWindow.__skladWake) f.contentWindow.__skladWake(); }catch(e){}
+}
+window.addEventListener('resize',function(){ skladFit(); });
 function stroyShow(){
   var el=$('stroyv'); if(!el) return;
   var f=$('stroyf'); if(!f){ el.innerHTML='<iframe id="stroyf" title="Строительство" src="stroy.html?v='+APP_VER+'"></iframe>'; f=$('stroyf'); }
@@ -5210,7 +5234,7 @@ function renderUsers(){
     ROLES.map(function(r){ var l=on.filter(function(u){ return u.role===r.id; }); return l.length?'<h3 class="dh3">'+esc(r.name)+' ('+l.length+')</h3>'+l.map(uRow).join(''):''; }).join('')+
     (off.length?'<details class="mhdr"><summary>Отключены ('+off.length+')</summary>'+off.map(uRow).join('')+'</details>':'');
 }
-function uFormRole(){ var r=$('ue_role'), n=$('ue_pnote'); if(r&&n) n.textContent=r.value==='mont'||r.value==='perev'?'Если задать пароль, человек будет входить по паролю. Пусто — пароль не меняется.':'Не меньше 4 знаков. Пусто — пароль не меняется.'; }
+function uFormRole(){ var r=$('ue_role'), n=$('ue_pnote'); if(r&&n) n.textContent=r.value==='sklad'?'Кладовщику личный пароль обязателен — без него он не войдёт. Не меньше 4 знаков.':r.value==='mont'||r.value==='perev'?'Если задать пароль, человек будет входить по паролю. Пусто — пароль не меняется.':'Не меньше 4 знаков. Пусто — пароль не меняется.'; }
 function uForm(id){
   var b=$('ulst'); if(!b) return;
   var u=usersList.filter(function(x){ return x.id===id; })[0]||{id:'',fio:'',pos:'',role:'prorab',hasPass:0,off:0};
@@ -5249,7 +5273,7 @@ function uSave(id){
     toast(self&&j.relogin?'Сохранено. Войдите заново с новыми данными.':'Сохранено');
     if(self&&j.relogin){ closeSheet(); logout('Данные входа изменены. Войдите заново.'); return; }
     sheetUsers();
-  }).catch(function(e){ var m=e&&e.message; msg.textContent=m==='dup_fio'?'Такое ФИО уже есть на этом уровне доступа.':m==='bad_pass_len'?'Пароль — от 4 до 64 знаков.':m==='forbidden'?'Доступно только начальнику участка и технику.':'Не сохранено: '+(m||'ошибка'); });
+  }).catch(function(e){ var m=e&&e.message; msg.textContent=m==='dup_fio'?'Такое ФИО уже есть на этом уровне доступа.':m==='pass_req'?'Кладовщику нужен личный пароль: задайте его в полях выше.':m==='bad_pass_len'?'Пароль — от 4 до 64 знаков.':m==='forbidden'?'Доступно только начальнику участка и технику.':'Не сохранено: '+(m||'ошибка'); });
 }
 function sheetLog(){
   logState={list:[],q:'',more:true,busy:false};
