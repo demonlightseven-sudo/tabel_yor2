@@ -990,7 +990,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='311';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='312';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -4611,16 +4611,17 @@ function brigP(b,num){
 }
 /* список состава у бригадира: при одинаковом № — выбор, кого взять */
 /* отметки табеля за сегодня в составе бригады: бригадир видит, у кого прогул, отпуск, больничный */
-var brgAtt={at:0,d:'',ok:{},err:''};
+var brgAtt;   /* без начального значения: первый показ экрана идёт раньше этой строки */
+function brgAttInit(){ var d=today(); if(!brgAtt||brgAtt.d!==d) brgAtt={at:0,d:d,ok:{},err:''}; return brgAtt; }
 function brgAttPull(){
-  var d=today(); if(!syncOn()) return; if(brgAtt.d!==d) brgAtt={at:0,d:d,ok:{},err:''};
+  var d=today(); if(!syncOn()) return; brgAttInit();
   if(Date.now()-brgAtt.at<45000) return; brgAtt.at=Date.now();
   ['rf','are'].forEach(function(b){ call({action:'pull',book:b,date:d}).then(function(j){ applyServer(j); mergePull(b,d,j.items||[]); brgAtt.ok[b]=1; brgListPaint(); })
     .catch(function(e){ if(!brgAtt.err){ brgAtt.err=(e&&e.message)||'ошибка'; if(brgAtt.err==='forbidden'||brgAtt.err==='bad_action') clogSend('Отметки табеля в составе бригады не загрузились ('+b+'): '+brgAtt.err); } brgListPaint(); }); });
 }
 function brgListPaint(){ var ta=$('brg_nums'); if(ui.view!=='brig'||!ta) return; var box=ta.parentNode.querySelector('.xlist'); if(!box) return; var d=today(), o=brgSt(), m=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0]; box.innerHTML=brgListHtml(parseNums(ta.value),o.pk||((m&&m.data&&m.data.pk)||{})); }
 setInterval(function(){ if(auth&&!document.hidden&&ui.view==='brig') brgAttPull(); },60000);
-function brgAttSt(x){ var d=today(), r=((root.books[x.b].records||{})[d]||{})[x.p.id]; if(!r&&!(brgAtt.d===d&&brgAtt.ok[x.b])) return ''; return personDayStat(x,d); }
+function brgAttSt(x){ brgAttInit(); var d=today(), r=((root.books[x.b].records||{})[d]||{})[x.p.id]; if(!r&&!(brgAtt.d===d&&brgAtt.ok[x.b])) return ''; return personDayStat(x,d); }
 function brgAttHtml(x){ var s=brgAttSt(x); if(!s||s==='уволен') return ''; if(s==='DO') s='выходной по графику'; return ' <span class="brgst '+(/^пришёл/.test(s)?'ok':s==='прогул'?'bad':'warn')+'">'+esc(s)+'</span>'; }
 function brgListHtml(list,pk){
   pk=pk||{}; var ab=[];
@@ -5078,7 +5079,7 @@ function tkLeadOpts(){ var o=brgSt(), seen={}, out=[]; (bdLeads||[]).concat(o.tb
 function myTasks(d){ return bdItems(d).filter(function(x){ return x.kind==='task'&&fioKey(x.data.brig)===fioKey(myFio()); }); }
 /* --- бригада (бригадир): численность на сегодня по своему наряд-заданию --- */
 function brgRender(){
-  var d=today(), o=brgSt(); brgAttPull(); bdFetch(d,false); bdFetch(addDays(d,-1),false); if(syncOn()&&!brgNdAt){ brgNdAt=1; call({action:'ndlist'}).then(function(j){ var st=ndSt(); st.list=Array.isArray(j.list)?j.list:[]; ndSave(st); if(ui.view==='brig') renderX(); }).catch(function(){}); }
+  var d=today(), o=brgSt(); setTimeout(brgAttPull,0); bdFetch(d,false); bdFetch(addDays(d,-1),false); if(syncOn()&&!brgNdAt){ brgNdAt=1; call({action:'ndlist'}).then(function(j){ var st=ndSt(); st.list=Array.isArray(j.list)?j.list:[]; ndSave(st); if(ui.view==='brig') renderX(); }).catch(function(){}); }
   var mine=bdItems(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d); })[0], tasks=myTasks(d), mineM=bdRaw(d).filter(function(x){ return x.kind==='brig'&&x.id===myBrigId(d)&&x.data&&x.data.into; })[0];
   if(mineM) return '<h2 class="dh2">Бригада</h2><p class="xdnote">Ваша бригада на '+esc(dmyLong(d))+' включена в бригаду <b>'+esc(whoBase(mineM.data.intoLead||''))+'</b> и работает по его наряду-допуску. Наряд-задание и численность ведёт он, подавать численность не нужно.</p>'+(tasks.length?tasks.map(tkCard).join(''):'');
   var obj=(mine&&mine.obj)||(tasks[0]&&tasks[0].obj)||o.obj||ND_OBJS[0], nums=o.nums!=null?o.nums:((mine&&mine.data&&mine.data.nums)||[]).join(' ');
