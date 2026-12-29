@@ -1005,7 +1005,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='315';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='316';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1060,7 +1060,7 @@ var SCHED_CAL={g1:{'2026-10':'ВВВВВВ8П9999999В9999999999999В9','2026-11
 /* ночные графики №1–5 — те же дни и часы, что у дневных, с пометкой «ночь» */
 ['1','2','3','4','5'].forEach(function(k){ if(SCHED_CAL['g'+k]) SCHED_CAL['n'+k]=SCHED_CAL['g'+k]; });
 /* нерабочие праздничные дни для всех графиков без своего календаря (табель РФ и др.) */
-var HOL_ALL={'2026-10-08':1};
+var HOL_ALL={'2026-10-08':1,'2027-01-01':1,'2027-01-02':1};   /* 1 и 2 января — выходной у всех, работа оформляется РВД */
 /* перенос выходных всего участка («Исходные данные»): день from — рабочий, день to — выходной; группы графиков 52, 61, 24 */
 function shGroup(id){ return id==='std'||id==='nstd'?'52':id==='w61'||id==='nw61'?'61':/^[gn][1-5]$/.test(id||'')?'24':''; }
 function shiftCode(p,ds){ var L=typeof SRC!=='undefined'&&SRC&&Array.isArray(SRC.shifts)?SRC.shifts:null; if(!L||!p.sched) return ''; var g=shGroup(p.sched), out='';
