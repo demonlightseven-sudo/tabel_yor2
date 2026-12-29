@@ -1005,7 +1005,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='316';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='317';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -3094,7 +3094,7 @@ function memoHdrPush(){
 }
 /* ответственные за организацию, безопасность работ и табель — одни и те же для РФ и АРЕ.
    На сайте только табельные номера; ФИО и должности берутся из списка людей табеля РФ на телефоне. */
-var MEMO_RESP_NUMS=['6036','6148','0761','6721'];
+var MEMO_RESP_NUMS=['6036','6148','0761','8139','6721'];
 function memoResps(){
   return MEMO_RESP_NUMS.map(function(n){ return root.books.rf.people.filter(function(p){ return p.num&&normNum(p.num)===normNum(n); })[0]; }).filter(Boolean);
 }
