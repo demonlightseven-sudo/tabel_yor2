@@ -1005,7 +1005,7 @@ body.kb #tabbar{display:none!important}
 'use strict';
 
 var KEY='tabel-app-v1';
-var APP_VER='317';   /* версия приложения: та же цифра лежит в version.txt на сайте */
+var APP_VER='318';   /* версия приложения: та же цифра лежит в version.txt на сайте */
 var SEED=null;   /* __SEED__ */
 
 /* ------------------------------------------------------------- справочники */
@@ -1065,7 +1065,10 @@ var HOL_ALL={'2026-10-08':1,'2027-01-01':1,'2027-01-02':1};   /* 1 и 2 янва
 function shGroup(id){ return id==='std'||id==='nstd'?'52':id==='w61'||id==='nw61'?'61':/^[gn][1-5]$/.test(id||'')?'24':''; }
 function shiftCode(p,ds){ var L=typeof SRC!=='undefined'&&SRC&&Array.isArray(SRC.shifts)?SRC.shifts:null; if(!L||!p.sched) return ''; var g=shGroup(p.sched), out='';
   L.forEach(function(x){ if(x&&Array.isArray(x.g)&&x.g.indexOf(g)>=0){ if(x.from===ds) out='Р'; else if(x.to===ds) out='В'; } }); return out; }
-function planCode(p,ds){ var sc=shiftCode(p,ds); if(sc) return sc; var c=SCHED_CAL[p.sched], s=c&&c[ds.slice(0,7)]; if(!s) return p.sched&&HOL_ALL[ds]?'П':''; return s.charAt(Number(ds.slice(8,10))-1)||''; }
+/* праздничные выходные только для табеля РФ; АРЕ в эти дни работает по своему графику */
+var HOL_RF={'2027-01-07':1,'2027-01-08':1,'2027-01-09':1};
+function isRfP(p){ try{ return root.books.rf.people.some(function(x){ return x===p||x.id===p.id; }); }catch(e){ return false; } }
+function planCode(p,ds){ var sc=shiftCode(p,ds); if(sc) return sc; if(HOL_RF&&HOL_RF[ds]&&p.sched&&isRfP(p)) return 'П'; var c=SCHED_CAL[p.sched], s=c&&c[ds.slice(0,7)]; if(!s) return p.sched&&HOL_ALL[ds]?'П':''; return s.charAt(Number(ds.slice(8,10))-1)||''; }
 function planHol(p,ds){ return planCode(p,ds)==='П'; }
 function planHours(p,ds){ var c=planCode(p,ds); return /^\d$/.test(c)?Number(c):0; }
 /* часы для «Пришёл»: по графику человека (дневной и ночной — одинаково), иначе — часы по умолчанию табеля */
